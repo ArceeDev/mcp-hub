@@ -531,7 +531,7 @@ def page(path: str, title: str, desc: str, body: str, ld: list | None = None, no
 <p class="muted small">Herramientas contables y bancarias verificadas para agentes de IA, con licencias criptográficas y pago por uso.</p></div>
 <div><h3>Servidores</h3><ul>{''.join(f'<li><a href="/{m["slug"]}/">{e(m["name"])}</a></li>' for m in MCPS)}</ul></div>
 <div><h3>Recursos</h3><ul><li><a href="/visor-norma-43/">Visor Norma 43</a></li><li><a href="/validar-iban-cif/">Validador IBAN y CIF</a></li><li><a href="/que-es-norma-43/">Qué es Norma 43</a></li><li><a href="/boletin/">Boletín del cierre</a></li><li><a href="/asesorias/">Para asesorías</a></li><li><a href="/lote/">Procesar por lotes</a></li><li><a href="/empezar/">Guía de instalación</a></li><li><a href="https://keyflint.dev">KeyFlint</a></li></ul></div>
-<div><h3>Legal y soporte</h3><ul><li><a href="/terminos/">Términos de uso</a></li><li><a href="/reembolsos/">Reembolsos</a></li><li><a href="/aviso-legal/">Aviso legal</a></li><li><a href="/estado/">Estado del servicio</a></li><li><a href="https://keyflint.dev/privacy.html">Privacidad</a></li><li><a href="/confianza/">Confianza y datos</a></li><li><a href="https://keyflint.dev/dpa.html">Encargo de tratamiento</a></li><li><a href="{SITE['contact']}">{e(CONTACT)}</a></li></ul></div>
+<div><h3>Legal y soporte</h3><ul><li><a href="/terminos/">Términos de uso</a></li><li><a href="/reembolsos/">Reembolsos</a></li><li><a href="/aviso-legal/">Aviso legal</a></li><li><a href="/estado/">Estado del servicio</a></li><li><a href="https://keyflint.dev/privacy.html">Privacidad</a></li><li><a href="/confianza/">Confianza y datos</a></li><li><a href="mailto:{CONTACT}">Encargo de tratamiento (a petición)</a></li><li><a href="{SITE['contact']}">{e(CONTACT)}</a></li></ul></div>
 </div>
 <div class="foot-base">
 <p class="muted small">© {dt.date.today().year} KeyFlint · En modo local el fichero no sale de tu ordenador; en el navegador o la carpeta vigilada se procesa en memoria y no se guarda. <a href="/confianza/">Cómo tratamos los datos</a>.</p>
@@ -2565,7 +2565,7 @@ def trust_page() -> str:
          f'<p>Avisamos por correo antes de añadir o cambiar un subencargado. Si te opones, puedes dejar de usar el servicio y pedir el reembolso del saldo no consumido según los <a href="/reembolsos/">reembolsos</a>.</p>'),
         ("Encargo de tratamiento (art. 28 RGPD)",
          f'<p>Cuando usas el modo remoto con datos de tus clientes, tu despacho es el responsable (o encargado) y Flint actúa como encargado (o subencargado) del tratamiento. '
-         f'El modelo de contrato está en <a href="https://keyflint.dev/dpa.html">keyflint.dev/dpa.html</a>. Si tu despacho usa su propio modelo, envíalo a <a href="mailto:{mail}">{mail}</a> y lo firmamos.</p>'
+         f'El encargo de tratamiento para los ficheros de tus clientes está disponible a petición: pídelo a <a href="mailto:{support}">{support}</a>. Si tu despacho usa su propio modelo, envíanoslo a esa misma dirección.</p>'
          '<p>En modo local Flint no accede a los datos de tus clientes, así que no hace falta encargo para el contenido de los ficheros.</p>'),
         ("Contacto",
          f'<p>Protección de datos: <a href="mailto:{mail}">{mail}</a>. Soporte: <a href="mailto:{support}">{support}</a>. '
