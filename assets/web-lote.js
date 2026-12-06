@@ -1,11 +1,11 @@
-/* Analizador por lotes de hasta 20 URLs para Web Intel (/web-intel/). Cada URL usa 5 créditos de la licencia del usuario. */
+/* Analizador por lotes para Web Intel (/web-intel/). Cada URL usa 5 créditos de la licencia del usuario. */
 (function () {
   var root = document.querySelector("[data-web-batch]");
   if (!root) return;
   var EN = document.documentElement.lang === "en";
   var T = function (es, en) { return EN ? en : es; };
   var KEY = "kf-mcp-license", LIC_RE = /^LIC-[A-Za-z0-9._~+\/=-]{6,1024}$/, EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-  var MAX_URLS = 20, COST_PER_URL = 5;
+  var MAX_URLS = 100, COST_PER_URL = 5;
 
   var form = root.querySelector("[data-wb-form]");
   var urlsEl = root.querySelector("[data-wb-urls]");
@@ -54,7 +54,7 @@
       costEl.textContent = list.length
         ? T(list.length + " web" + (list.length === 1 ? "" : "s") + " · " + cr + " créditos",
             list.length + " site" + (list.length === 1 ? "" : "s") + " · " + cr + " credits")
-        : T("Máximo 20 URLs (5 créditos/web)", "Up to 20 URLs (5 credits/site)");
+        : T("5 créditos por web", "5 credits per site");
     }
   }
   urlsEl.addEventListener("input", updateCost);
@@ -163,23 +163,53 @@
   function buildCsv() {
     var sep = EN ? "," : ";";
     var cell = function (v) {
-      var s = v == null ? "" : String(v);
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      var s = v == null ? "" : String(v).replace(/[\r\n]+/g, " ").trim();
+      if (/^[=+\-@\t]/.test(s)) s = "'" + s;
       return /["\n\r]/.test(s) || s.indexOf(sep) >= 0 ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    var head = ["url", "captacion", "seo", "telefono_tel", "telefono_texto", "whatsapp", "emails", "formularios", "proyectos", "resenas", "direccion", "veredicto", "error"];
+    var head = [
+      "estado", "url", "titulo", "paginas_revisadas",
+      "captacion_0_100", "captacion_nota", "seo_0_100", "seo_nota",
+      "telefono_clicable_tel", "telefono_solo_texto", "moviles", "fijos",
+      "whatsapp", "emails", "formularios_contacto", "campos_formulario",
+      "enlaces_contacto", "proyectos_o_casos", "resenas", "redes_y_maps",
+      "direccion", "imagenes_sin_alt", "top_mejora_seo", "veredicto", "error"
+    ];
     var rows = [head.join(sep)];
     results.forEach(function (it) {
-      if (it.error) { rows.push([cell(it.url), "", "", "", "", "", "", "", "", "", "", "", cell(it.error)].join(sep)); return; }
+      if (it.error) {
+        rows.push(["ERROR", cell(it.url), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", cell(it.error)].join(sep));
+        return;
+      }
       var a = it.audit || {}, c = a.contact || {}, p = a.proof || {}, seo = a.seo || {};
+      var imgInfo = p.images_total ? ((p.images_missing_alt || 0) + "/" + p.images_total) : "";
+      var rev = p.rating ? (p.rating.value + "/5 (" + (p.rating.count || "?") + ")") : (p.has_testimonials ? "Sí" : "No");
       rows.push([
-        cell(it.url), cell(a.capture_score), cell(seo.score),
-        cell((c.tel_links || []).join(" | ")), cell((c.phones_text || []).join(" | ")),
-        cell((c.whatsapp || []).join(" | ")), cell((c.emails || []).join(" | ")),
+        "OK",
+        cell(it.url),
+        cell(it.title || ""),
+        cell((a.scanned_pages && a.scanned_pages.length) || 1),
+        cell(a.capture_score),
+        cell(a.capture_grade || ""),
+        cell(seo.score),
+        cell(seo.grade || ""),
+        cell((c.tel_links || []).join(" | ")),
+        cell((c.phones_text || []).join(" | ")),
+        cell(c.mobile_count != null ? c.mobile_count : ""),
+        cell(c.landline_count != null ? c.landline_count : ""),
+        cell((c.whatsapp || []).join(" | ")),
+        cell((c.emails || []).join(" | ")),
         cell(c.contact_forms != null ? c.contact_forms : (c.forms_count || 0)),
+        cell((c.form_fields || []).join(", ")),
+        cell((c.quote_ctas || []).map(function (x) { return x.url; }).join(" | ")),
         cell((p.portfolio_links || []).map(function (x) { return x.url; }).join(" | ")),
-        cell(p.rating ? p.rating.value : (p.has_testimonials ? "si" : "no")),
-        cell((c.addresses || []).join(" | ")), cell(a.verdict || ""), ""
+        cell(rev),
+        cell((c.socials || []).map(function (s) { return s.name + ": " + s.url; }).join(" | ")),
+        cell((c.addresses || []).join(" | ")),
+        cell(imgInfo),
+        cell((seo.top_fixes && seo.top_fixes[0]) || ""),
+        cell(a.verdict || ""),
+        ""
       ].join(sep));
     });
     return "\uFEFF" + rows.join("\r\n");

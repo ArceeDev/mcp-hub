@@ -908,23 +908,23 @@ def home() -> str:
 
 
 def web_batch_block() -> str:
-    """Caja por lotes (hasta 20 URLs) en /web-intel/ usando la licencia del usuario (5 créditos/URL)."""
-    return f"""<div class="block" id="lote-web" data-web-batch><h2>Analizar hasta 20 URLs de golpe</h2>
-<p class="muted">Cada web consume <b>5 créditos</b> (lectura + enlaces + auditoría SEO; si falla, el crédito vuelve solo). Con tus <b>{SITE['free_credits']} créditos gratis</b> pruebas 5 webs; un lote de 20 webs son <b>5 €</b> (100 créditos).</p>
+    """Caja por lotes en /web-intel/ usando la licencia del usuario (5 créditos/URL)."""
+    return f"""<div class="block" id="lote-web" data-web-batch><h2>Analizar varias webs en lote</h2>
+<p class="muted">Cada web consume <b>5 créditos</b> (lectura + enlaces + auditoría SEO; si falla, el crédito vuelve solo). Con tus <b>{SITE['free_credits']} créditos gratis</b> pruebas 5 webs; recargas desde <b>5 €</b> (100 créditos = 20 webs).</p>
 <form class="glass demo-form" data-wb-form novalidate>
-<label class="demo-field"><span>URLs a revisar (una por línea, máx. 20)</span><textarea name="urls" rows="5" data-wb-urls placeholder="https://ejemplo1.es&#10;https://ejemplo2.es" spellcheck="false"></textarea></label>
+<label class="demo-field"><span>URLs a revisar (una por línea)</span><textarea name="urls" rows="5" data-wb-urls placeholder="https://ejemplo1.es&#10;https://ejemplo2.es" spellcheck="false"></textarea></label>
 <label class="demo-field"><span>Correo (para activar {SITE['free_credits']} créditos gratis) o licencia <code>LIC-…</code></span><input type="text" name="license" data-wb-lic placeholder="tu@empresa.es o LIC-..." autocomplete="email"></label>
 <div class="demo-actions">
 <button class="btn btn-primary" type="submit" data-wb-go>{icon("arrow-right")}Analizar lote</button>
 <button class="btn btn-ghost" type="button" data-wb-stop hidden>Parar</button>
-<span class="muted small" data-wb-cost>Máximo 20 URLs (5 créditos/web)</span>
+<span class="muted small" data-wb-cost>5 créditos por web</span>
 </div>
 <p class="lic-help" data-wb-msg aria-live="polite"></p>
 <div class="recharge" data-wb-topup hidden>
 <h3>{icon("card")}Recarga créditos para terminar el lote</h3>
 <label class="check small"><input type="checkbox" data-wb-waiver checked> Solicito recibir los créditos al instante (renuncia al desistimiento de 14 días tras su uso).</label>
 <div class="recharge-row">
-<button type="button" class="btn btn-primary" data-wb-buy="5"><b>5 € · 100 créditos</b><span>Da para 20 webs completas</span></button>
+<button type="button" class="btn btn-primary" data-wb-buy="5"><b>5 € · 100 créditos</b><span>20 webs completas</span></button>
 <button type="button" class="btn btn-ghost" data-wb-buy="20"><b>20 € · 440 créditos</b><span>+10 % bonus · ~88 webs</span></button>
 <button type="button" class="btn btn-ghost" data-wb-buy="50"><b>50 € · 1.250 créditos</b><span>+25 % bonus · ~250 webs</span></button>
 </div>
