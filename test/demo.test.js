@@ -61,28 +61,38 @@ test("sin licencia interna la demo está apagada", async () => {
   assert.equal(res.status, 503);
 });
 
-test("web-intel audit: diagnóstico de contacto y SEO con teléfonos, solicitud, proyectos y SSRF cerrado", async () => {
+test("web-intel audit: sigue a /contacto cuando falta en portada, extrae JSON-LD/redes/campos y puntúa captación", async () => {
   const seen = [];
   const call = async (_slug, name, args) => {
     seen.push(name);
-    if (name === "read_url") return rpc({ url: args.url, title: "Empresa Ejemplo", word_count: 320, markdown: "Servicios integrales. Llámanos al 912 345 678." });
-    if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://ejemplo.example.com/contacto", text: "Pedir presupuesto" }, { url: "https://ejemplo.example.com/proyectos", text: "Nuestros proyectos" }], external: [{ url: "https://wa.me/34600111222", text: "WhatsApp" }] });
-    if (name === "seo_audit") return rpc({ url: args.url, score: 72, grade: "C", top_fixes: ["Add <meta name=description>.", "Use exactly one <h1>."] });
+    if (name === "read_url") return rpc({ url: args.url, title: "Empresa Ejemplo", word_count: 320, markdown: "Servicios integrales." });
+    if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://ejemplo.example.com/contacto", text: "Contacto" }, { url: "https://ejemplo.example.com/proyectos", text: "Nuestros proyectos" }], external: [{ url: "https://instagram.com/empresa", text: "IG" }] });
+    if (name === "seo_audit") return rpc({ url: args.url, score: 82, grade: "B", top_fixes: ["Add <meta name=description>."] });
     if (name === "page_metadata") return rpc({ url: args.url, headings: { h1: ["Empresa Ejemplo"] }, images: { total: 8, missing_alt: 3 } });
     return rpc({});
   };
-  const html = '<header><a href="tel:+34912345678">912 345 678</a></header><form><input type="email" name="email"><textarea name="mensaje"></textarea></form>';
-  const res = await demo(post("/api/demo/web-intel", { url: "ejemplo.example.com", mode: "audit" }), env(), URL0, "web-intel", call, async () => html);
+  const homeHtml = '<nav><a href="/contacto">Contacto</a></nav><script type="application/ld+json">{"@type":"LocalBusiness","name":"Empresa Ejemplo","address":{"streetAddress":"C/ Mayor 1","postalCode":"28001","addressLocality":"Madrid"},"aggregateRating":{"ratingValue":"4.8","reviewCount":24}}</script>';
+  const contactHtml = '<a href="tel:+34611223344">611 22 33 44</a><a href="https://wa.me/34611223344">WhatsApp</a><form><input name="nombre"><input type="email" name="email"><textarea name="mensaje"></textarea></form>';
+  const fetched = [];
+  const res = await demo(post("/api/demo/web-intel", { url: "ejemplo.example.com", mode: "audit" }), env(), URL0, "web-intel", call, async (u) => {
+    fetched.push(u);
+    return u.includes("/contacto") ? contactHtml : homeHtml;
+  });
   const d = await res.json();
   assert.equal(res.status, 200);
   assert.deepEqual(seen.sort(), ["extract_links", "page_metadata", "read_url", "seo_audit"]);
-  assert.deepEqual(d.result.audit.contact.tel_links, ["+34912345678"]);
+  assert.equal(fetched.length, 2);
+  assert.equal(d.result.audit.scanned_pages.length, 2);
+  assert.deepEqual(d.result.audit.contact.tel_links, ["+34611223344"]);
+  assert.equal(d.result.audit.contact.mobile_count, 1);
   assert.equal(d.result.audit.contact.has_contact_form, true);
-  assert.equal(d.result.audit.contact.quote_ctas.length, 1);
-  assert.equal(d.result.audit.proof.portfolio_links.length, 1);
-  assert.equal(d.result.audit.seo.score, 72);
-  assert.equal(d.result.audit.seo.top_fixes[0], 'Añadir <meta name="description">.');
-  assert.equal("stack" in d.result.audit, false);
+  assert.deepEqual(d.result.audit.contact.form_fields.sort(), ["email", "mensaje", "nombre"]);
+  assert.deepEqual(d.result.audit.contact.addresses, ["C/ Mayor 1, 28001, Madrid"]);
+  assert.equal(d.result.audit.contact.socials[0].name, "Instagram");
+  assert.equal(d.result.audit.proof.rating.value, "4.8");
+  assert.equal(d.result.audit.capture_score, 90);
+  assert.equal(d.result.audit.seo.score, 82);
+  assert.match(d.result.audit.verdict, /Captación sólida \(90\/100\)/);
   assert.match(d.result.audit.report_md, /# Diagnóstico de contacto y SEO:/);
 });
 

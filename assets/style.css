@@ -751,6 +751,7 @@ svg.logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 1px 6px rgba(204,
 .note-card .i{width:20px;height:20px}
 /* diagnóstico web-intel para contacto y SEO */
 .demo-out{max-width:100%;overflow:hidden}
+.audit-verdict{margin:0;padding:10px 14px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line);font-size:.875rem;color:var(--ink);overflow-wrap:anywhere}
 .demo-audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;min-width:0}
 .audit-card{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;overflow:hidden}
 .audit-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 8px;font-size:.875rem}

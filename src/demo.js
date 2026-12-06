@@ -89,10 +89,20 @@ export function unwrap(text) {
  * Extrae hallazgos comerciales y SEO combinando Web Intel MCP con inspección ligera de cabecera/pie/formularios.
  */
 const QUOTE_RE = /presupuest|pedir|solicitar|contact|llamar|cita|consulta|valoraci|reserv|demo|gratuit/i;
+const CONTACT_PAGE_RE = /^\/?(?:[a-z]{2}\/)?(?:contacto|contact|contactar|presupuesto|pide-presupuesto|solicitar|solicitud|cita|ubicacion|donde-estamos)(?:\/|\.html?)?$/i;
 const WORKS_RE = /obra|proyecto|caso|portfolio|galer[ií]a|trabajo|exito|éxito|realizad|client/i;
 const TRUST_RE = /reseñ|opinion|testimonio|valoraci[oó]n|google\s*reviews|estrellas/i;
 const PHONE_RE = /(?<![\d.,-])(?:(?:\+|00)34[\s.-]?)?(?:[689][\s.-]?\d|7[\s.-]?[1-9])(?:[\s.-]?\d){7}(?!\d)/g;
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const SOCIAL_PATTERNS = [
+  ["Instagram", /instagram\.com\/[^/?#]+/i],
+  ["LinkedIn", /linkedin\.com\/(?:company|in)\/[^/?#]+/i],
+  ["Facebook", /facebook\.com\/[^/?#]+/i],
+  ["YouTube", /(?:youtube\.com|youtu\.be)\//i],
+  ["TikTok", /tiktok\.com\/@/i],
+  ["X", /(?:x\.com|twitter\.com)\/[^/?#]+/i],
+  ["Google Maps", /(?:maps\.app\.goo\.gl|google\.[^/]+\/maps|g\.page\/)/i],
+];
 
 const SEO_FIX_ES = {
   "Serve the page with HTTP 200.": "Servir la página con código HTTP 200.",
@@ -135,11 +145,93 @@ export async function safeFetchHtml(rawUrl) {
 }
 
 const uniq = (arr, max = 12) => [...new Set(arr.filter(Boolean))].slice(0, max);
-const normPhone = (s) => String(s || "").replace(/^tel:/i, "").replace(/[^\d+]/g, "");
+const normPhone = (s) => String(s || "").replace(/^tel:/i, "").replace(/[^\d+]/g, "").replace(/^(?:\+|00)34/, "");
+const isMobileEs = (s) => /^[67]\d{8}$/.test(normPhone(s));
+const uniqPhones = (arr, max = 8) => {
+  const seen = new Set(), out = [];
+  for (const p of arr) {
+    const k = normPhone(p);
+    if (!k || seen.has(k)) continue;
+    seen.add(k); out.push(p);
+    if (out.length >= max) break;
+  }
+  return out;
+};
 const stripTags = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const gradeOf = (n) => (n >= 90 ? "A" : n >= 75 ? "B" : n >= 55 ? "C" : n >= 35 ? "D" : "F");
 
-function scanHtmlSignals(html, baseUrl) {
-  if (!html) return { telLinks: [], emails: [], whatsapp: [], htmlLinks: [], phonesText: [], formsCount: 0, hasContactForm: false };
+function extractJsonLd(html) {
+  const out = { names: [], phones: [], emails: [], addresses: [], hours: [], rating: null, sameAs: [] };
+  if (!html) return out;
+  const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  const stack = [];
+  while ((m = re.exec(html)) && stack.length < 30) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      stack.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+    } catch { /* json-ld malformado */ }
+  }
+  while (stack.length) {
+    const o = stack.pop();
+    if (!o || typeof o !== "object") continue;
+    if (Array.isArray(o["@graph"])) stack.push(...o["@graph"]);
+    if (typeof o.name === "string" && /Organization|LocalBusiness|Company|Store|ProfessionalService|AccountingService|HomeAndConstructionBusiness/i.test(String(o["@type"] || ""))) {
+      out.names.push(o.name.trim());
+    }
+    if (typeof o.telephone === "string") out.phones.push(o.telephone.trim());
+    if (typeof o.email === "string") out.emails.push(o.email.replace(/^mailto:/i, "").trim());
+    if (Array.isArray(o.sameAs)) out.sameAs.push(...o.sameAs.filter((x) => typeof x === "string"));
+    if (typeof o.openingHours === "string") out.hours.push(o.openingHours.trim());
+    else if (Array.isArray(o.openingHours)) out.hours.push(...o.openingHours.filter((x) => typeof x === "string"));
+    if (o.address && typeof o.address === "object") {
+      const a = [o.address.streetAddress, o.address.postalCode, o.address.addressLocality].filter(Boolean).join(", ");
+      if (a) out.addresses.push(a);
+    }
+    if (o.aggregateRating && o.aggregateRating.ratingValue != null && !out.rating) {
+      out.rating = { value: String(o.aggregateRating.ratingValue), count: o.aggregateRating.reviewCount ?? null };
+    }
+    if (o.contactPoint) {
+      const pts = Array.isArray(o.contactPoint) ? o.contactPoint : [o.contactPoint];
+      for (const p of pts) if (p && typeof p === "object") stack.push(p);
+    }
+  }
+  return {
+    names: uniq(out.names, 3),
+    phones: uniq(out.phones, 6),
+    emails: uniq(out.emails, 6),
+    addresses: uniq(out.addresses, 3),
+    hours: uniq(out.hours, 4),
+    rating: out.rating,
+    sameAs: uniq(out.sameAs, 10),
+  };
+}
+
+function analyzeForms(html) {
+  const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) || [];
+  let contactForms = 0, newsletterOnly = 0;
+  const fieldTags = new Set();
+  for (const f of forms) {
+    const hasEmail = /type\s*=\s*["']?email|name\s*=\s*["'][^"']*mail/i.test(f);
+    const hasTel = /type\s*=\s*["']?tel|name\s*=\s*["'][^"']*(?:tel|phone|movil|móvil)/i.test(f);
+    const hasMsg = /<textarea|name\s*=\s*["'][^"']*(?:mensaje|message|consulta|presupuest|comentario)/i.test(f);
+    const hasName = /name\s*=\s*["'][^"']*(?:nombre|name|empresa)/i.test(f);
+    if (hasTel || hasMsg || (hasEmail && hasName)) {
+      contactForms++;
+      if (hasName) fieldTags.add("nombre");
+      if (hasEmail) fieldTags.add("email");
+      if (hasTel) fieldTags.add("teléfono");
+      if (hasMsg) fieldTags.add("mensaje");
+    } else if (hasEmail) {
+      newsletterOnly++;
+    }
+  }
+  return { formsCount: forms.length, contactForms, newsletterOnly, formFields: [...fieldTags] };
+}
+
+function scanHtmlSignals(html, baseUrl, sourcePath = "/") {
+  const emptyLd = { names: [], phones: [], emails: [], addresses: [], hours: [], rating: null, sameAs: [] };
+  if (!html) return { telLinks: [], emails: [], whatsapp: [], htmlLinks: [], phonesText: [], formsCount: 0, contactForms: 0, newsletterOnly: 0, formFields: [], ld: emptyLd, sources: {} };
   const telLinks = [], emails = [], whatsapp = [], htmlLinks = [];
   const aRe = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -155,20 +247,74 @@ function scanHtmlSignals(html, baseUrl) {
   const cleanText = stripTags(html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " "));
   const phonesText = (cleanText.match(PHONE_RE) || []).map((p) => p.trim());
   const textEmails = (cleanText.match(EMAIL_RE) || []).filter((em) => !/\.(png|jpg|jpeg|webp|svg|gif|css|js)$/i.test(em));
-  const forms = html.match(/<form\b[\s\S]*?<\/form>/gi) || [];
-  const hasContactForm = forms.some((f) => /email|tel|mensaje|presupuest|nombre|consulta|textarea/i.test(f));
+  const formInfo = analyzeForms(html);
+  const ld = extractJsonLd(html);
   return {
     telLinks: uniq(telLinks, 6),
-    emails: uniq([...emails, ...textEmails], 6),
+    emails: uniq([...emails, ...ld.emails, ...textEmails], 6),
     whatsapp: whatsapp.slice(0, 4),
     htmlLinks,
-    phonesText: uniq(phonesText, 8),
-    formsCount: forms.length,
-    hasContactForm,
+    phonesText: uniq([...phonesText, ...ld.phones], 8),
+    ...formInfo,
+    ld,
+    sources: { [sourcePath]: { tel: telLinks.length, forms: formInfo.contactForms } },
   };
 }
 
-function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
+function mergeSignals(a, b) {
+  return {
+    telLinks: uniq([...a.telLinks, ...b.telLinks], 6),
+    emails: uniq([...a.emails, ...b.emails], 6),
+    whatsapp: [...a.whatsapp, ...b.whatsapp].slice(0, 4),
+    htmlLinks: [...a.htmlLinks, ...b.htmlLinks].slice(0, 400),
+    phonesText: uniq([...a.phonesText, ...b.phonesText], 8),
+    formsCount: a.formsCount + b.formsCount,
+    contactForms: a.contactForms + b.contactForms,
+    newsletterOnly: a.newsletterOnly + b.newsletterOnly,
+    formFields: uniq([...a.formFields, ...b.formFields], 6),
+    ld: {
+      names: uniq([...a.ld.names, ...b.ld.names], 3),
+      phones: uniq([...a.ld.phones, ...b.ld.phones], 6),
+      emails: uniq([...a.ld.emails, ...b.ld.emails], 6),
+      addresses: uniq([...a.ld.addresses, ...b.ld.addresses], 3),
+      hours: uniq([...a.ld.hours, ...b.ld.hours], 4),
+      rating: a.ld.rating || b.ld.rating,
+      sameAs: uniq([...a.ld.sameAs, ...b.ld.sameAs], 10),
+    },
+    sources: { ...a.sources, ...b.sources },
+  };
+}
+
+function pickContactPage(links, htmlLinks, baseUrl) {
+  let base;
+  try { base = new URL(baseUrl); } catch { return null; }
+  const candidates = [];
+  for (const l of [...(links?.internal || []), ...htmlLinks]) {
+    if (!l?.url) continue;
+    try {
+      const u = new URL(l.url);
+      if (u.hostname !== base.hostname || u.pathname === base.pathname) continue;
+      if (!isPublicHost(u.toString())) continue;
+      const p = u.pathname;
+      const exact = CONTACT_PAGE_RE.test(p) ? 2 : /contact|presupuest|solicitar|cita/i.test(`${p} ${l.text || ""}`) ? 1 : 0;
+      if (exact > 0) candidates.push({ url: u.toString().split("#")[0], rank: exact });
+    } catch { /* ignore */ }
+  }
+  candidates.sort((x, y) => y.rank - x.rank);
+  return candidates[0]?.url || null;
+}
+
+function detectSocials(allLinks, ldSameAs) {
+  const found = {};
+  for (const raw of [...allLinks.map((l) => l.url), ...ldSameAs]) {
+    for (const [name, re] of SOCIAL_PATTERNS) {
+      if (!found[name] && re.test(raw)) found[name] = raw;
+    }
+  }
+  return Object.entries(found).map(([name, url]) => ({ name, url }));
+}
+
+function buildAuditReport({ read, links, seo, meta, htmlSignals, scannedPages }) {
   const allLinks = [];
   const seenUrl = new Set();
   for (const item of [...(links?.internal || []), ...(links?.external || []), ...htmlSignals.htmlLinks]) {
@@ -178,7 +324,10 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
   }
   const telDigits = new Set(htmlSignals.telLinks.map(normPhone).filter(Boolean));
   const mdPhones = (String(read.markdown || "").match(PHONE_RE) || []).map((p) => p.trim());
-  const phonesText = uniq([...htmlSignals.phonesText, ...mdPhones], 10).filter((p) => !telDigits.has(normPhone(p)));
+  const phonesText = uniqPhones([...htmlSignals.phonesText, ...mdPhones], 10).filter((p) => !telDigits.has(normPhone(p)));
+  const allPhones = uniqPhones([...htmlSignals.telLinks, ...phonesText], 8);
+  const mobilePhones = allPhones.filter(isMobileEs);
+  const landlinePhones = allPhones.filter((p) => !isMobileEs(p));
 
   const linkTarget = (l) => {
     try { const u = new URL(l.url); return `${u.pathname}${u.search} ${l.text}`; } catch { return `${l.url} ${l.text}`; }
@@ -189,7 +338,21 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
     ...htmlSignals.whatsapp.map((w) => w.url),
     ...allLinks.filter((l) => /wa\.me\/|whatsapp/i.test(`${l.url} ${l.text}`)).map((l) => l.url),
   ], 4);
-  const hasTestimonials = TRUST_RE.test(String(read.markdown || "")) || allLinks.some((l) => TRUST_RE.test(linkTarget(l)));
+  const socials = detectSocials(allLinks, htmlSignals.ld.sameAs);
+  const hasTestimonials = Boolean(htmlSignals.ld.rating) || TRUST_RE.test(String(read.markdown || "")) || allLinks.some((l) => TRUST_RE.test(linkTarget(l)));
+  const hasContactForm = htmlSignals.contactForms > 0;
+
+  let capture = 0;
+  if (htmlSignals.telLinks.length) capture += 25;
+  else if (phonesText.length) capture += 12;
+  if (whatsappLinks.length) capture += 15;
+  if (hasContactForm) capture += 25;
+  else if (quoteCtas.length) capture += 10;
+  if (htmlSignals.emails.length) capture += 10;
+  if (portfolioLinks.length) capture += 15;
+  if (hasTestimonials || socials.length) capture += 10;
+  capture = Math.min(100, capture);
+  const captureGrade = gradeOf(capture);
 
   const findings = [];
   if (htmlSignals.telLinks.length) {
@@ -197,16 +360,20 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
   } else if (phonesText.length) {
     findings.push({ level: "warn", area: "Teléfono", detail: `Teléfono visible en texto (${phonesText.slice(0, 2).join(", ")}), pero sin enlace tel: clicable en móvil.` });
   } else {
-    findings.push({ level: "bad", area: "Teléfono", detail: "No se detecta teléfono ni enlace tel: visible en esta página." });
+    findings.push({ level: "bad", area: "Teléfono", detail: `No se detecta teléfono ni enlace tel:${scannedPages.length > 1 ? " ni en portada ni en la página de contacto" : ""}.` });
   }
   if (whatsappLinks.length) {
     findings.push({ level: "ok", area: "WhatsApp", detail: "Botón o enlace directo a WhatsApp detectado." });
+  } else if (mobilePhones.length && !whatsappLinks.length) {
+    findings.push({ level: "warn", area: "WhatsApp", detail: `Hay móvil (${mobilePhones[0]}) pero sin enlace directo a WhatsApp (wa.me).` });
   }
-  if (quoteCtas.length && htmlSignals.hasContactForm) {
-    findings.push({ level: "ok", area: "Contacto", detail: `CTA de contacto/solicitud (${quoteCtas[0].text || quoteCtas[0].url}) y formulario detectado.` });
-  } else if (quoteCtas.length || htmlSignals.formsCount > 0) {
-    const what = quoteCtas.length ? `enlace (${quoteCtas[0].text || quoteCtas[0].url}) pero sin formulario visible en esta página` : "formulario en página pero sin enlace claro de contacto o presupuesto";
-    findings.push({ level: "warn", area: "Contacto", detail: `Tiene ${what}.` });
+  if (hasContactForm) {
+    const flds = htmlSignals.formFields.length ? ` (pide ${htmlSignals.formFields.join(", ")})` : "";
+    findings.push({ level: "ok", area: "Contacto", detail: `${htmlSignals.contactForms} formulario(s) de contacto/solicitud${flds}.` });
+  } else if (htmlSignals.newsletterOnly > 0) {
+    findings.push({ level: "warn", area: "Contacto", detail: "Solo hay caja de newsletter; falta formulario de contacto o solicitud." });
+  } else if (quoteCtas.length) {
+    findings.push({ level: "warn", area: "Contacto", detail: `Tiene enlace (${quoteCtas[0].text || quoteCtas[0].url}), pero no se ha detectado formulario abierto.` });
   } else {
     findings.push({ level: "bad", area: "Contacto", detail: "No se detecta enlace claro de contacto/solicitud ni formulario." });
   }
@@ -228,21 +395,34 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
     findings.push({ level: "warn", area: "Imágenes", detail: `${missingAlt} de ${totalImg} imágenes sin texto alternativo (alt).` });
   }
 
+  const verdictParts = [];
+  verdictParts.push(capture >= 75 ? `Captación sólida (${capture}/100)` : capture >= 45 ? `Captación mejorable (${capture}/100)` : `Captación débil (${capture}/100)`);
+  if (scannedPages.length > 1) verdictParts.push(`rastreando portada y ${new URL(scannedPages[1]).pathname}`);
+  if (score !== null) verdictParts.push(`SEO ${score}/100 (${seo.grade || "-"})`);
+  const topGap = findings.find((f) => f.level === "bad") || findings.find((f) => f.level === "warn");
+  const verdict = `${verdictParts.join(" · ")}.${topGap ? ` Principal freno: ${topGap.detail}` : " Sin bloqueos críticos detectados."}`;
+
   const h1List = meta?.headings?.h1 || [];
   const lines = [
     `# Diagnóstico de contacto y SEO: ${read.url}`,
     read.title ? `- **Título:** ${read.title}` : null,
-    score !== null ? `- **SEO:** ${score}/100 (${seo.grade || "-"})` : null,
-    "",
-    "## Datos de contacto y conversión",
+    `- **Captación y contacto:** ${capture}/100 (${captureGrade})`,
+    score !== null ? `- **SEO on-page:** ${score}/100 (${seo.grade || "-"})` : null,
+    `- **Páginas revisadas:** ${scannedPages.join(" · ")}`,
+    `\n> ${verdict}\n`,
+    "## Datos de contacto y presencia",
     `- **Teléfonos clicables (tel:):** ${htmlSignals.telLinks.length ? htmlSignals.telLinks.join(", ") : "Ninguno"}`,
     phonesText.length ? `- **Teléfonos en texto sin tel::** ${phonesText.join(", ")}` : null,
+    (mobilePhones.length || landlinePhones.length) ? `- **Tipo de línea:** ${mobilePhones.length} móvil(es) · ${landlinePhones.length} fijo(s)` : null,
     `- **WhatsApp:** ${whatsappLinks.length ? whatsappLinks.join(", ") : "No detectado"}`,
     `- **Emails:** ${htmlSignals.emails.length ? htmlSignals.emails.join(", ") : "No detectado"}`,
-    `- **Formularios en la página:** ${htmlSignals.formsCount}${htmlSignals.hasContactForm ? " (contacto/solicitud)" : ""}`,
+    `- **Formularios:** ${htmlSignals.contactForms} de contacto${htmlSignals.formFields.length ? ` (${htmlSignals.formFields.join(", ")})` : ""}${htmlSignals.newsletterOnly ? ` + ${htmlSignals.newsletterOnly} newsletter` : ""}`,
+    htmlSignals.ld.addresses.length ? `- **Dirección (Schema):** ${htmlSignals.ld.addresses.join(" · ")}` : null,
+    htmlSignals.ld.hours.length ? `- **Horario (Schema):** ${htmlSignals.ld.hours.join(", ")}` : null,
+    socials.length ? `- **Redes y Maps:** ${socials.map((s) => `[${s.name}](${s.url})`).join(" · ")}` : null,
     `- **CTAs contacto/solicitud:** ${quoteCtas.length ? quoteCtas.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
     `- **Proyectos / Casos / Portfolio:** ${portfolioLinks.length ? portfolioLinks.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
-    `- **Reseñas / Testimonios mencionados:** ${hasTestimonials ? "Sí" : "No detectado"}`,
+    `- **Reseñas / Testimonios:** ${htmlSignals.ld.rating ? `${htmlSignals.ld.rating.value}/5 (${htmlSignals.ld.rating.count ?? "?"})` : hasTestimonials ? "Sí" : "No detectado"}`,
     "",
     "## Hallazgos clave",
     ...findings.map((f) => `- **[${f.area}]** ${f.detail}`),
@@ -250,18 +430,30 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
   ].filter((x) => x !== null);
 
   return {
+    capture_score: capture,
+    capture_grade: captureGrade,
+    scanned_pages: scannedPages,
+    verdict,
     contact: {
       tel_links: htmlSignals.telLinks,
       phones_text: phonesText,
+      mobile_count: mobilePhones.length,
+      landline_count: landlinePhones.length,
       whatsapp: whatsappLinks,
       emails: htmlSignals.emails,
       forms_count: htmlSignals.formsCount,
-      has_contact_form: htmlSignals.hasContactForm,
+      contact_forms: htmlSignals.contactForms,
+      has_contact_form: hasContactForm,
+      form_fields: htmlSignals.formFields,
       quote_ctas: quoteCtas,
+      addresses: htmlSignals.ld.addresses,
+      hours: htmlSignals.ld.hours,
+      socials,
     },
     proof: {
       portfolio_links: portfolioLinks,
       has_testimonials: hasTestimonials,
+      rating: htmlSignals.ld.rating,
       images_total: totalImg,
       images_missing_alt: missingAlt,
     },
@@ -323,8 +515,20 @@ export async function demo(request, env, url, slug, callTool, fetchHtml = safeFe
     }
     const read = spec.view(readRes.data);
     const val = (i) => (settled[i].status === "fulfilled" && settled[i].value?.ok ? settled[i].value.data : null);
-    const html = typeof fetchHtml === "function" ? await fetchHtml(read.url || args.url).catch(() => "") : "";
-    const audit = buildAuditReport({ read, links: val(1), seo: val(2), meta: val(3), htmlSignals: scanHtmlSignals(html, read.url || args.url) });
+    const linksData = val(1);
+    const baseUrl = read.url || args.url;
+    const html = typeof fetchHtml === "function" ? await fetchHtml(baseUrl).catch(() => "") : "";
+    let signals = scanHtmlSignals(html, baseUrl, "/");
+    const scannedPages = [baseUrl];
+    const contactUrl = (!signals.telLinks.length || !signals.contactForms) ? pickContactPage(linksData, signals.htmlLinks, baseUrl) : null;
+    if (contactUrl && typeof fetchHtml === "function") {
+      const html2 = await fetchHtml(contactUrl).catch(() => "");
+      if (html2) {
+        scannedPages.push(contactUrl);
+        signals = mergeSignals(signals, scanHtmlSignals(html2, contactUrl, new URL(contactUrl).pathname));
+      }
+    }
+    const audit = buildAuditReport({ read, links: linksData, seo: val(2), meta: val(3), htmlSignals: signals, scannedPages });
     return json({ ok: true, tool: "read_url+extract_links+seo_audit", result: { ...read, audit } });
   }
 

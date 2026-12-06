@@ -490,35 +490,45 @@
         return;
       }
       var c = a.contact || {}, p = a.proof || {}, seo = a.seo || {};
-      var sc = seo.score;
+      var sc = seo.score, cap = a.capture_score;
       var scLabel = sc != null ? (sc + "/100 (" + (seo.grade || "-") + ")") : "-";
+      var capLabel = cap != null ? (cap + "/100 (" + (a.capture_grade || "-") + ")") : "-";
       kv(box, [
-        [T("Nota SEO", "SEO score"), scLabel],
-        [T("Palabras", "Words"), r.word_count],
+        [T("Captación", "Lead capture"), capLabel],
+        [T("SEO", "SEO score"), scLabel],
+        [T("Páginas revisadas", "Pages scanned"), (a.scanned_pages && a.scanned_pages.length) ? a.scanned_pages.length : 1],
         [T("URL final", "Final URL"), r.url],
       ]);
+      if (a.verdict) box.appendChild(el("p", "audit-verdict", a.verdict));
 
       var grid = el("div", "demo-audit-grid");
       var telOk = (c.tel_links && c.tel_links.length) || (c.whatsapp && c.whatsapp.length);
       var telWarn = !telOk && c.phones_text && c.phones_text.length;
-      auditCard(grid, T("Teléfono y WhatsApp", "Phone & WhatsApp"),
+      var lineInfo = (c.mobile_count || c.landline_count) ? ((c.mobile_count || 0) + T(" móvil · ", " mobile · ") + (c.landline_count || 0) + T(" fijo", " landline")) : null;
+      var socialList = (c.socials && c.socials.length) ? c.socials.map(function (s) { return s.name; }).join(", ") : null;
+      auditCard(grid, T("Teléfonos, email y canales", "Phones, email & channels"),
         telOk ? "ok" : telWarn ? "warn" : "bad",
         telOk ? T("Clicable", "Clickable") : telWarn ? T("Solo texto", "Text only") : T("No visible", "Missing"),
         [
           (c.tel_links && c.tel_links.length) ? "tel: " + c.tel_links.join(", ") : null,
           (c.phones_text && c.phones_text.length) ? T("Texto: ", "Text: ") + c.phones_text.slice(0, 3).join(", ") : null,
+          lineInfo ? T("Líneas: ", "Lines: ") + lineInfo : null,
           (c.whatsapp && c.whatsapp.length) ? "WhatsApp: " + T("sí", "yes") : T("Sin WhatsApp", "No WhatsApp"),
           (c.emails && c.emails.length) ? "Email: " + c.emails.slice(0, 2).join(", ") : null,
+          socialList ? T("Redes/Maps: ", "Social/Maps: ") + socialList : null,
         ]);
 
-      var qOk = c.quote_ctas && c.quote_ctas.length && c.has_contact_form;
+      var qOk = c.has_contact_form;
       var qWarn = !qOk && ((c.quote_ctas && c.quote_ctas.length) || c.forms_count > 0);
-      auditCard(grid, T("Contacto y solicitud", "Contact & lead"),
+      var fFields = (c.form_fields && c.form_fields.length) ? " (" + c.form_fields.join(", ") + ")" : "";
+      auditCard(grid, T("Formularios, contacto y sede", "Forms, contact & address"),
         qOk ? "ok" : qWarn ? "warn" : "bad",
         qOk ? T("Completo", "Ready") : qWarn ? T("Parcial", "Partial") : T("Sin CTA claro", "Unclear"),
         [
-          T("Formularios: ", "Forms: ") + (c.forms_count || 0),
+          T("Formularios contacto: ", "Contact forms: ") + (c.contact_forms != null ? c.contact_forms : (c.forms_count || 0)) + fFields,
           (c.quote_ctas && c.quote_ctas.length) ? "CTAs: " + c.quote_ctas.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlaces claros de contacto o solicitud", "No clear contact links"),
+          (c.addresses && c.addresses.length) ? T("Dirección: ", "Address: ") + c.addresses[0] : null,
+          (c.hours && c.hours.length) ? T("Horario: ", "Hours: ") + c.hours.slice(0, 2).join(", ") : null,
         ]);
 
       var wOk = p.portfolio_links && p.portfolio_links.length;
@@ -527,7 +537,8 @@
         wOk ? T("Detectado", "Detected") : T("Sin ruta clara", "Not obvious"),
         [
           wOk ? T("Rutas: ", "Paths: ") + p.portfolio_links.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlace visible a casos o portfolio", "No clear cases/portfolio link"),
-          T("Reseñas: ", "Reviews: ") + (p.has_testimonials ? T("sí", "yes") : T("no detectado", "not detected")),
+          p.rating ? (T("Valoración: ", "Rating: ") + p.rating.value + "/5" + (p.rating.count ? " (" + p.rating.count + ")" : ""))
+            : (T("Reseñas: ", "Reviews: ") + (p.has_testimonials ? T("sí", "yes") : T("no detectado", "not detected"))),
           p.images_total ? (T("Imágenes: ", "Images: ") + p.images_total + (p.images_missing_alt ? " (" + p.images_missing_alt + T(" sin alt)", " missing alt)") : "")) : null,
         ]);
       box.appendChild(grid);
