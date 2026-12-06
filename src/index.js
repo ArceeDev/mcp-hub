@@ -19,7 +19,7 @@ import {
 } from "@cloudflare/workers-oauth-provider";
 import api from "./worker.js";
 import { EMAIL_RE, bindLicense, closeSession, issueTrial, licensesFor, normEmail, openSession, readSession, startEmailLogin, verifyEmailCode } from "./emailauth.js";
-import { demo } from "./demo.js";
+import { demo, webAuditBatch } from "./demo.js";
 import { status } from "./status.js";
 import { WEEKLY_CRON, weekly } from "./weekly.js";
 
@@ -520,6 +520,8 @@ export default {
     }
     if (path === "/api/estado" && request.method === "GET")
       return status(env, ctx, SLUGS, () => upstreamFetch(env, new URL("http://mcp/healthz"), new Request("http://mcp/healthz")));
+    if (path === "/api/web-intel/lote" && request.method === "POST")
+      return webAuditBatch(request, env, url, (slug, name, args, lic) => demoCall(env, url, slug, name, args, lic));
     const dm = path.match(/^\/api\/demo\/([a-z0-9-]+)$/);
     if (dm && request.method === "POST") return demo(request, env, url, dm[1], (slug, name, args, lic) => demoCall(env, url, slug, name, args, lic));
     const m = path.match(/^\/([a-z0-9-]+)\/mcp(\/.*)?$/) || path.match(/^\/\.well-known\/oauth-protected-resource\/([a-z0-9-]+)\/mcp$/);

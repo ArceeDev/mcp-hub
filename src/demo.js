@@ -314,6 +314,9 @@ function detectSocials(allLinks, ldSameAs) {
   return Object.entries(found).map(([name, url]) => ({ name, url }));
 }
 
+const LICENSE_RE = /^LIC-[A-Za-z0-9._~+\/=-]{6,1024}$/;
+const CREDIT_ERR_RE = /cr[eé]ditos? insuficientes|sin cr[eé]ditos|insufficient credits|out of credits|licencia.*(inv[aá]lid|revoca|caduca)|unauthorized|402/i;
+
 function buildAuditReport({ read, links, seo, meta, htmlSignals, scannedPages }) {
   const allLinks = [];
   const seenUrl = new Set();
@@ -384,9 +387,11 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals, scannedPages })
   }
 
   const score = Number.isFinite(seo?.score) ? seo.score : null;
+  const checkVal = (id) => (seo?.checks || []).find((c) => c.id === id)?.value;
+  const imgCheck = checkVal("img_alt");
   const topFixes = (seo?.top_fixes || []).map((f) => SEO_FIX_ES[f] || f);
-  const missingAlt = meta?.images?.missing_alt ?? 0;
-  const totalImg = meta?.images?.total ?? 0;
+  const missingAlt = meta?.images?.missing_alt ?? imgCheck?.missing_alt ?? 0;
+  const totalImg = meta?.images?.total ?? imgCheck?.total ?? 0;
   if (score !== null) {
     const level = score >= 80 ? "ok" : score >= 55 ? "warn" : "bad";
     findings.push({ level, area: "SEO on-page", detail: `Puntuación ${score}/100 (${seo.grade || "-"})${topFixes[0] ? `. Prioridad: ${topFixes[0]}` : "."}` });
@@ -403,6 +408,9 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals, scannedPages })
   const verdict = `${verdictParts.join(" · ")}.${topGap ? ` Principal freno: ${topGap.detail}` : " Sin bloqueos críticos detectados."}`;
 
   const h1List = meta?.headings?.h1 || [];
+  const desc = meta?.description ?? checkVal("description_present") ?? null;
+  const canonical = meta?.canonical ?? checkVal("canonical") ?? null;
+  const jsonldTypes = meta?.jsonld_types ?? checkVal("structured_data") ?? [];
   const lines = [
     `# Diagnóstico de contacto y SEO: ${read.url}`,
     read.title ? `- **Título:** ${read.title}` : null,
@@ -460,15 +468,66 @@ function buildAuditReport({ read, links, seo, meta, htmlSignals, scannedPages })
     seo: {
       score,
       grade: seo?.grade || null,
-      description: meta?.description || null,
+      description: desc,
       h1: h1List,
-      canonical: meta?.canonical || null,
-      jsonld_types: meta?.jsonld_types || [],
+      canonical,
+      jsonld_types: Array.isArray(jsonldTypes) ? jsonldTypes : [],
       top_fixes: topFixes,
     },
     findings,
     report_md: lines.join("\n"),
   };
+}
+
+async function executeWebAudit(args, callTool, lic, fetchHtml) {
+  const settled = await Promise.allSettled([
+    callTool("web-intel", "read_url", args, lic).then(unwrap),
+    callTool("web-intel", "extract_links", { url: args.url, limit: 200 }, lic).then(unwrap),
+    callTool("web-intel", "seo_audit", { url: args.url }, lic).then(unwrap),
+  ]);
+  const readRes = settled[0].status === "fulfilled" ? settled[0].value : { ok: false, error: "El servidor no responde ahora mismo. Inténtalo en un minuto." };
+  if (!readRes.ok) {
+    return { ok: false, error: readRes.error, credits: CREDIT_ERR_RE.test(String(readRes.error || "")) };
+  }
+  const read = DEMOS["web-intel"].view(readRes.data);
+  const val = (i) => (settled[i].status === "fulfilled" && settled[i].value?.ok ? settled[i].value.data : null);
+  const linksData = val(1);
+  const seoData = val(2);
+  const baseUrl = read.url || args.url;
+  const html = typeof fetchHtml === "function" ? await fetchHtml(baseUrl).catch(() => "") : "";
+  let signals = scanHtmlSignals(html, baseUrl, "/");
+  const scannedPages = [baseUrl];
+  const contactUrl = (!signals.telLinks.length || !signals.contactForms) ? pickContactPage(linksData, signals.htmlLinks, baseUrl) : null;
+  if (contactUrl && typeof fetchHtml === "function") {
+    const html2 = await fetchHtml(contactUrl).catch(() => "");
+    if (html2) {
+      scannedPages.push(contactUrl);
+      signals = mergeSignals(signals, scanHtmlSignals(html2, contactUrl, new URL(contactUrl).pathname));
+    }
+  }
+  const audit = buildAuditReport({ read, links: linksData, seo: seoData, meta: null, htmlSignals: signals, scannedPages });
+  const rem = seoData?.billing?.credits_remaining ?? linksData?.billing?.credits_remaining ?? readRes.data?.billing?.credits_remaining ?? null;
+  return { ok: true, result: { ...read, audit }, credits_remaining: typeof rem === "number" ? rem : null };
+}
+
+/**
+ * Análisis individual o por lotes usando la licencia propia del usuario (5 créditos/URL).
+ * @param callTool (slug, name, args, license) => Promise<string>
+ */
+export async function webAuditBatch(request, env, url, callTool, fetchHtml = safeFetchHtml) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== url.origin) return json({ ok: false }, 403);
+  let input = {};
+  try { input = await request.json(); } catch { return json({ ok: false, error: "Petición no válida." }, 400); }
+  const license = String(request.headers.get("x-license-key") || input?.license || "").trim();
+  if (!LICENSE_RE.test(license)) {
+    return json({ ok: false, error: "Escribe tu correo o licencia LIC-… para analizar en lote." }, 401);
+  }
+  let args;
+  try { args = DEMOS["web-intel"].args(input || {}); } catch (e) { return json({ ok: false, error: e.message }, 400); }
+  const out = await executeWebAudit(args, callTool, license, fetchHtml);
+  if (!out.ok) return json({ ok: false, credits: !!out.credits, error: out.error }, out.credits ? 402 : 422);
+  return json({ ok: true, tool: "read_url+extract_links+seo_audit", credits_remaining: out.credits_remaining, result: out.result });
 }
 
 /**
@@ -501,35 +560,12 @@ export async function demo(request, env, url, slug, callTool, fetchHtml = safeFe
   };
 
   if (slug === "web-intel" && input?.mode === "audit") {
-    const lic = env.HUB_DEMO_LICENSE;
-    const settled = await Promise.allSettled([
-      callTool(slug, "read_url", args, lic).then(unwrap),
-      callTool(slug, "extract_links", { url: args.url, limit: 200 }, lic).then(unwrap),
-      callTool(slug, "seo_audit", { url: args.url }, lic).then(unwrap),
-      callTool(slug, "page_metadata", { url: args.url }, lic).then(unwrap),
-    ]);
-    const readRes = settled[0].status === "fulfilled" ? settled[0].value : { ok: false, error: "El servidor no responde ahora mismo. Inténtalo en un minuto." };
-    if (!readRes.ok) {
+    const out = await executeWebAudit(args, callTool, env.HUB_DEMO_LICENSE, fetchHtml);
+    if (!out.ok) {
       await refundDemo();
-      return json({ ok: false, error: readRes.error }, 422);
+      return json({ ok: false, error: out.error }, 422);
     }
-    const read = spec.view(readRes.data);
-    const val = (i) => (settled[i].status === "fulfilled" && settled[i].value?.ok ? settled[i].value.data : null);
-    const linksData = val(1);
-    const baseUrl = read.url || args.url;
-    const html = typeof fetchHtml === "function" ? await fetchHtml(baseUrl).catch(() => "") : "";
-    let signals = scanHtmlSignals(html, baseUrl, "/");
-    const scannedPages = [baseUrl];
-    const contactUrl = (!signals.telLinks.length || !signals.contactForms) ? pickContactPage(linksData, signals.htmlLinks, baseUrl) : null;
-    if (contactUrl && typeof fetchHtml === "function") {
-      const html2 = await fetchHtml(contactUrl).catch(() => "");
-      if (html2) {
-        scannedPages.push(contactUrl);
-        signals = mergeSignals(signals, scanHtmlSignals(html2, contactUrl, new URL(contactUrl).pathname));
-      }
-    }
-    const audit = buildAuditReport({ read, links: linksData, seo: val(2), meta: val(3), htmlSignals: signals, scannedPages });
-    return json({ ok: true, tool: "read_url+extract_links+seo_audit", result: { ...read, audit } });
+    return json({ ok: true, tool: "read_url+extract_links+seo_audit", result: out.result });
   }
 
   let out;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demo, unwrap } from "../src/demo.js";
+import { demo, webAuditBatch, unwrap } from "../src/demo.js";
 import { fakeD1, post } from "./helpers.js";
 
 const URL0 = new URL("https://mcp.keyflint.dev/");
@@ -67,8 +67,7 @@ test("web-intel audit: sigue a /contacto cuando falta en portada, extrae JSON-LD
     seen.push(name);
     if (name === "read_url") return rpc({ url: args.url, title: "Empresa Ejemplo", word_count: 320, markdown: "Servicios integrales." });
     if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://ejemplo.example.com/contacto", text: "Contacto" }, { url: "https://ejemplo.example.com/proyectos", text: "Nuestros proyectos" }], external: [{ url: "https://instagram.com/empresa", text: "IG" }] });
-    if (name === "seo_audit") return rpc({ url: args.url, score: 82, grade: "B", top_fixes: ["Add <meta name=description>."] });
-    if (name === "page_metadata") return rpc({ url: args.url, headings: { h1: ["Empresa Ejemplo"] }, images: { total: 8, missing_alt: 3 } });
+    if (name === "seo_audit") return rpc({ url: args.url, score: 82, grade: "B", top_fixes: ["Add <meta name=description>."], checks: [{ id: "img_alt", value: { total: 8, missing_alt: 3 } }] });
     return rpc({});
   };
   const homeHtml = '<nav><a href="/contacto">Contacto</a></nav><script type="application/ld+json">{"@type":"LocalBusiness","name":"Empresa Ejemplo","address":{"streetAddress":"C/ Mayor 1","postalCode":"28001","addressLocality":"Madrid"},"aggregateRating":{"ratingValue":"4.8","reviewCount":24}}</script>';
@@ -80,7 +79,7 @@ test("web-intel audit: sigue a /contacto cuando falta en portada, extrae JSON-LD
   });
   const d = await res.json();
   assert.equal(res.status, 200);
-  assert.deepEqual(seen.sort(), ["extract_links", "page_metadata", "read_url", "seo_audit"]);
+  assert.deepEqual(seen.sort(), ["extract_links", "read_url", "seo_audit"]);
   assert.equal(fetched.length, 2);
   assert.equal(d.result.audit.scanned_pages.length, 2);
   assert.deepEqual(d.result.audit.contact.tel_links, ["+34611223344"]);
@@ -90,10 +89,41 @@ test("web-intel audit: sigue a /contacto cuando falta en portada, extrae JSON-LD
   assert.deepEqual(d.result.audit.contact.addresses, ["C/ Mayor 1, 28001, Madrid"]);
   assert.equal(d.result.audit.contact.socials[0].name, "Instagram");
   assert.equal(d.result.audit.proof.rating.value, "4.8");
+  assert.equal(d.result.audit.proof.images_total, 8);
+  assert.equal(d.result.audit.proof.images_missing_alt, 3);
   assert.equal(d.result.audit.capture_score, 90);
   assert.equal(d.result.audit.seo.score, 82);
   assert.match(d.result.audit.verdict, /Captación sólida \(90\/100\)/);
   assert.match(d.result.audit.report_md, /# Diagnóstico de contacto y SEO:/);
+});
+
+test("webAuditBatch cobra sobre licencia del usuario y corta con 402 si faltan créditos", async () => {
+  const noLic = await webAuditBatch(post("/api/web-intel/lote", { url: "ejemplo.com" }), env(), URL0, async () => "");
+  assert.equal(noLic.status, 401);
+
+  const makeReq = () => new Request("https://mcp.keyflint.dev/api/web-intel/lote", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-license-key": "LIC-user-abc123" },
+    body: JSON.stringify({ url: "ejemplo.example.com" }),
+  });
+  let seenLic = null;
+  const callOk = async (_slug, name, args, lic) => {
+    seenLic = lic;
+    if (name === "read_url") return rpc({ url: args.url, title: "T", word_count: 50, markdown: "Hola" });
+    if (name === "extract_links") return rpc({ url: args.url, internal: [], external: [] });
+    if (name === "seo_audit") return rpc({ url: args.url, score: 80, grade: "B", top_fixes: [], checks: [], billing: { credits_remaining: 95 } });
+    return rpc({});
+  };
+  const rOk = await webAuditBatch(makeReq(), env(), URL0, callOk, async () => "");
+  const dOk = await rOk.json();
+  assert.equal(rOk.status, 200);
+  assert.equal(seenLic, "LIC-user-abc123");
+  assert.equal(dOk.credits_remaining, 95);
+
+  const call402 = async () => JSON.stringify({ jsonrpc: "2.0", id: 1, result: { isError: true, content: [{ type: "text", text: "Insufficient credits (402)" }] } });
+  const r402 = await webAuditBatch(makeReq(), env(), URL0, call402, async () => "");
+  assert.equal(r402.status, 402);
+  assert.equal((await r402.json()).credits, true);
 });
 
 test("web-intel audit: detecta teléfono en texto sin tel: y degrada limpio si fallan subherramientas", async () => {

@@ -907,6 +907,39 @@ def home() -> str:
     return page("/", f"{SITE['name']}: servidores MCP para Claude, Cursor y agentes de IA", SITE["description"], body, ld)
 
 
+def web_batch_block() -> str:
+    """Caja por lotes (hasta 20 URLs) en /web-intel/ usando la licencia del usuario (5 créditos/URL)."""
+    return f"""<div class="block" id="lote-web" data-web-batch><h2>Analizar hasta 20 URLs de golpe</h2>
+<p class="muted">Cada web consume <b>5 créditos</b> (lectura + enlaces + auditoría SEO; si falla, el crédito vuelve solo). Con tus <b>{SITE['free_credits']} créditos gratis</b> pruebas 5 webs; un lote de 20 webs son <b>5 €</b> (100 créditos).</p>
+<form class="glass demo-form" data-wb-form novalidate>
+<label class="demo-field"><span>URLs a revisar (una por línea, máx. 20)</span><textarea name="urls" rows="5" data-wb-urls placeholder="https://ejemplo1.es&#10;https://ejemplo2.es" spellcheck="false"></textarea></label>
+<label class="demo-field"><span>Correo (para activar {SITE['free_credits']} créditos gratis) o licencia <code>LIC-…</code></span><input type="text" name="license" data-wb-lic placeholder="tu@empresa.es o LIC-..." autocomplete="email"></label>
+<div class="demo-actions">
+<button class="btn btn-primary" type="submit" data-wb-go>{icon("arrow-right")}Analizar lote</button>
+<button class="btn btn-ghost" type="button" data-wb-stop hidden>Parar</button>
+<span class="muted small" data-wb-cost>Máximo 20 URLs (5 créditos/web)</span>
+</div>
+<p class="lic-help" data-wb-msg aria-live="polite"></p>
+<div class="recharge" data-wb-topup hidden>
+<h3>{icon("card")}Recarga créditos para terminar el lote</h3>
+<label class="check small"><input type="checkbox" data-wb-waiver checked> Solicito recibir los créditos al instante (renuncia al desistimiento de 14 días tras su uso).</label>
+<div class="recharge-row">
+<button type="button" class="btn btn-primary" data-wb-buy="5"><b>5 € · 100 créditos</b><span>Da para 20 webs completas</span></button>
+<button type="button" class="btn btn-ghost" data-wb-buy="20"><b>20 € · 440 créditos</b><span>+10 % bonus · ~88 webs</span></button>
+<button type="button" class="btn btn-ghost" data-wb-buy="50"><b>50 € · 1.250 créditos</b><span>+25 % bonus · ~250 webs</span></button>
+</div>
+</div>
+<div class="demo-out" data-wb-out hidden>
+<div class="table-wrap"><table class="wb-table"><thead><tr><th>Web</th><th class="num">Captación</th><th class="num">SEO</th><th>Teléfono</th><th>WhatsApp</th><th class="num">Forms</th><th>Proyectos</th><th>Freno principal</th></tr></thead><tbody data-wb-rows></tbody></table></div>
+<div class="audit-actions">
+<button type="button" class="btn btn-primary" data-wb-csv>{icon("download")}Descargar CSV (Excel)</button>
+<button type="button" class="btn btn-ghost" data-wb-md>{icon("copy")}Copiar resumen (Markdown)</button>
+</div>
+</div>
+</form>
+</div>"""
+
+
 def mcp_page(m: dict) -> str:
     s = m["slug"]
     rows = "".join(
@@ -936,7 +969,7 @@ def mcp_page(m: dict) -> str:
 
 <section class="section"><div class="wrap detail-grid">
 <div class="detail-main">
-{demo_block(m)}<div class="block"><h2>Pídeselo así a tu agente</h2>
+{demo_block(m)}{web_batch_block() if s == "web-intel" else ""}<div class="block"><h2>Pídeselo así a tu agente</h2>
 <p class="muted">Copia un ejemplo y pégalo en el chat de tu cliente.</p>
 <ul class="prompts">{prompts}</ul></div>
 
@@ -955,7 +988,7 @@ def mcp_page(m: dict) -> str:
 
 <section class="section alt"><div class="wrap">
 <div class="section-head"><p class="eyebrow">Con la misma licencia</p><h2>Otros servidores del catálogo</h2></div>
-<div class="grid-2">{others}</div></div></section>"""
+<div class="grid-2">{others}</div></div></section>{f'<script defer src="/assets/web-lote.js?v={VERSION}"></script>' if s == "web-intel" else ""}"""
     ld = [
         {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": f"{m['name']} MCP",
          "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux",
@@ -2964,7 +2997,7 @@ def main() -> None:
         npx_bin = shutil.which("npx")
         if esbuild_bin or npx_bin:
             base_cmd = [esbuild_bin] if esbuild_bin else [npx_bin, "--no-install", "esbuild"]
-            for _f in [OUT / "assets" / "app.js", OUT / "assets" / "lote.js", OUT / "assets" / "visor.js", OUT / "assets" / "validador.js", OUT / "assets" / "style.css"]:
+            for _f in [OUT / "assets" / "app.js", OUT / "assets" / "lote.js", OUT / "assets" / "web-lote.js", OUT / "assets" / "visor.js", OUT / "assets" / "validador.js", OUT / "assets" / "style.css"]:
                 if _f.exists():
                     subprocess.run([*base_cmd, str(_f), "--minify", f"--outfile={_f}", "--allow-overwrite"],
                                    check=True, shell=False, capture_output=True, timeout=30)
