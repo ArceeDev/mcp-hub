@@ -88,8 +88,8 @@ export function unwrap(text) {
 /**
  * Extrae hallazgos comerciales y SEO combinando Web Intel MCP con inspección ligera de cabecera/pie/formularios.
  */
-const QUOTE_RE = /presupuest|pedir|solicitar|contact|llamar|cita|consulta|valoraci|gratuit/i;
-const WORKS_RE = /obra|proyecto|reforma|realizad|galer[ií]a|portfolio|trabajo|caso|antes/i;
+const QUOTE_RE = /presupuest|pedir|solicitar|contact|llamar|cita|consulta|valoraci|reserv|demo|gratuit/i;
+const WORKS_RE = /obra|proyecto|caso|portfolio|galer[ií]a|trabajo|exito|éxito|realizad|client/i;
 const TRUST_RE = /reseñ|opinion|testimonio|valoraci[oó]n|google\s*reviews|estrellas/i;
 const PHONE_RE = /(?<![\d.,-])(?:(?:\+|00)34[\s.-]?)?(?:[689][\s.-]?\d|7[\s.-]?[1-9])(?:[\s.-]?\d){7}(?!\d)/g;
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -168,7 +168,7 @@ function scanHtmlSignals(html, baseUrl) {
   };
 }
 
-function buildAuditReport({ read, links, seo, stack, meta, htmlSignals }) {
+function buildAuditReport({ read, links, seo, meta, htmlSignals }) {
   const allLinks = [];
   const seenUrl = new Set();
   for (const item of [...(links?.internal || []), ...(links?.external || []), ...htmlSignals.htmlLinks]) {
@@ -203,17 +203,17 @@ function buildAuditReport({ read, links, seo, stack, meta, htmlSignals }) {
     findings.push({ level: "ok", area: "WhatsApp", detail: "Botón o enlace directo a WhatsApp detectado." });
   }
   if (quoteCtas.length && htmlSignals.hasContactForm) {
-    findings.push({ level: "ok", area: "Presupuesto", detail: `CTA de contacto/presupuesto (${quoteCtas[0].text || quoteCtas[0].url}) y formulario detectado.` });
+    findings.push({ level: "ok", area: "Contacto", detail: `CTA de contacto/solicitud (${quoteCtas[0].text || quoteCtas[0].url}) y formulario detectado.` });
   } else if (quoteCtas.length || htmlSignals.formsCount > 0) {
-    const what = quoteCtas.length ? `enlace (${quoteCtas[0].text || quoteCtas[0].url}) pero sin formulario visible en portada` : "formulario en página pero sin enlace claro de presupuesto";
-    findings.push({ level: "warn", area: "Presupuesto", detail: `Tiene ${what}.` });
+    const what = quoteCtas.length ? `enlace (${quoteCtas[0].text || quoteCtas[0].url}) pero sin formulario visible en esta página` : "formulario en página pero sin enlace claro de contacto o presupuesto";
+    findings.push({ level: "warn", area: "Contacto", detail: `Tiene ${what}.` });
   } else {
-    findings.push({ level: "bad", area: "Presupuesto", detail: "No se detecta CTA claro de presupuesto/contacto ni formulario." });
+    findings.push({ level: "bad", area: "Contacto", detail: "No se detecta enlace claro de contacto/solicitud ni formulario." });
   }
   if (portfolioLinks.length) {
-    findings.push({ level: "ok", area: "Obras / Casos", detail: `Enlace a obras o proyectos detectado: ${portfolioLinks[0].text || portfolioLinks[0].url}.` });
+    findings.push({ level: "ok", area: "Proyectos / Casos", detail: `Enlace a casos o portfolio detectado: ${portfolioLinks[0].text || portfolioLinks[0].url}.` });
   } else {
-    findings.push({ level: "warn", area: "Obras / Casos", detail: "No se detecta enlace claro a galería de obras, proyectos o reformas realizadas." });
+    findings.push({ level: "warn", area: "Proyectos / Casos", detail: "No se detecta enlace claro a casos de éxito, proyectos o portfolio." });
   }
 
   const score = Number.isFinite(seo?.score) ? seo.score : null;
@@ -229,21 +229,19 @@ function buildAuditReport({ read, links, seo, stack, meta, htmlSignals }) {
   }
 
   const h1List = meta?.headings?.h1 || [];
-  const techs = (stack?.technologies || []).map((t) => (typeof t === "string" ? t : t?.name)).filter(Boolean);
   const lines = [
-    `# Diagnóstico web: ${read.url}`,
+    `# Diagnóstico de contacto y SEO: ${read.url}`,
     read.title ? `- **Título:** ${read.title}` : null,
     score !== null ? `- **SEO:** ${score}/100 (${seo.grade || "-"})` : null,
-    techs.length ? `- **Tecnología:** ${techs.join(", ")}` : null,
     "",
-    "## Conversión comercial",
+    "## Datos de contacto y conversión",
     `- **Teléfonos clicables (tel:):** ${htmlSignals.telLinks.length ? htmlSignals.telLinks.join(", ") : "Ninguno"}`,
     phonesText.length ? `- **Teléfonos en texto sin tel::** ${phonesText.join(", ")}` : null,
     `- **WhatsApp:** ${whatsappLinks.length ? whatsappLinks.join(", ") : "No detectado"}`,
     `- **Emails:** ${htmlSignals.emails.length ? htmlSignals.emails.join(", ") : "No detectado"}`,
-    `- **Formularios en la página:** ${htmlSignals.formsCount}${htmlSignals.hasContactForm ? " (contacto/presupuesto)" : ""}`,
-    `- **CTAs presupuesto/contacto:** ${quoteCtas.length ? quoteCtas.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
-    `- **Obras / Proyectos / Galería:** ${portfolioLinks.length ? portfolioLinks.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
+    `- **Formularios en la página:** ${htmlSignals.formsCount}${htmlSignals.hasContactForm ? " (contacto/solicitud)" : ""}`,
+    `- **CTAs contacto/solicitud:** ${quoteCtas.length ? quoteCtas.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
+    `- **Proyectos / Casos / Portfolio:** ${portfolioLinks.length ? portfolioLinks.map((c) => `[${c.text || c.url}](${c.url})`).join(" · ") : "No detectados"}`,
     `- **Reseñas / Testimonios mencionados:** ${hasTestimonials ? "Sí" : "No detectado"}`,
     "",
     "## Hallazgos clave",
@@ -275,11 +273,6 @@ function buildAuditReport({ read, links, seo, stack, meta, htmlSignals }) {
       canonical: meta?.canonical || null,
       jsonld_types: meta?.jsonld_types || [],
       top_fixes: topFixes,
-    },
-    stack: {
-      technologies: techs,
-      generator: stack?.generator || null,
-      server: stack?.server || null,
     },
     findings,
     report_md: lines.join("\n"),
@@ -321,7 +314,6 @@ export async function demo(request, env, url, slug, callTool, fetchHtml = safeFe
       callTool(slug, "read_url", args, lic).then(unwrap),
       callTool(slug, "extract_links", { url: args.url, limit: 200 }, lic).then(unwrap),
       callTool(slug, "seo_audit", { url: args.url }, lic).then(unwrap),
-      callTool(slug, "tech_stack", { url: args.url }, lic).then(unwrap),
       callTool(slug, "page_metadata", { url: args.url }, lic).then(unwrap),
     ]);
     const readRes = settled[0].status === "fulfilled" ? settled[0].value : { ok: false, error: "El servidor no responde ahora mismo. Inténtalo en un minuto." };
@@ -332,8 +324,8 @@ export async function demo(request, env, url, slug, callTool, fetchHtml = safeFe
     const read = spec.view(readRes.data);
     const val = (i) => (settled[i].status === "fulfilled" && settled[i].value?.ok ? settled[i].value.data : null);
     const html = typeof fetchHtml === "function" ? await fetchHtml(read.url || args.url).catch(() => "") : "";
-    const audit = buildAuditReport({ read, links: val(1), seo: val(2), stack: val(3), meta: val(4), htmlSignals: scanHtmlSignals(html, read.url || args.url) });
-    return json({ ok: true, tool: "read_url+extract_links+seo_audit+tech_stack", result: { ...read, audit } });
+    const audit = buildAuditReport({ read, links: val(1), seo: val(2), meta: val(3), htmlSignals: scanHtmlSignals(html, read.url || args.url) });
+    return json({ ok: true, tool: "read_url+extract_links+seo_audit", result: { ...read, audit } });
   }
 
   let out;

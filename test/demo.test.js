@@ -61,30 +61,29 @@ test("sin licencia interna la demo está apagada", async () => {
   assert.equal(res.status, 503);
 });
 
-test("web-intel audit: diagnóstico comercial + SEO con teléfonos, presupuesto, obras y SSRF cerrado", async () => {
+test("web-intel audit: diagnóstico de contacto y SEO con teléfonos, solicitud, proyectos y SSRF cerrado", async () => {
   const seen = [];
   const call = async (_slug, name, args) => {
     seen.push(name);
-    if (name === "read_url") return rpc({ url: args.url, title: "Reformas Madrid", word_count: 320, markdown: "Reformas integrales. Llámanos al 912 345 678." });
-    if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://reformas.example.com/presupuesto", text: "Pide presupuesto" }, { url: "https://reformas.example.com/obras", text: "Nuestras obras" }], external: [{ url: "https://wa.me/34600111222", text: "WhatsApp" }] });
+    if (name === "read_url") return rpc({ url: args.url, title: "Empresa Ejemplo", word_count: 320, markdown: "Servicios integrales. Llámanos al 912 345 678." });
+    if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://ejemplo.example.com/contacto", text: "Pedir presupuesto" }, { url: "https://ejemplo.example.com/proyectos", text: "Nuestros proyectos" }], external: [{ url: "https://wa.me/34600111222", text: "WhatsApp" }] });
     if (name === "seo_audit") return rpc({ url: args.url, score: 72, grade: "C", top_fixes: ["Add <meta name=description>.", "Use exactly one <h1>."] });
-    if (name === "tech_stack") return rpc({ url: args.url, technologies: [{ name: "WordPress", evidence: "html" }, { name: "Elementor", evidence: "html" }] });
-    if (name === "page_metadata") return rpc({ url: args.url, headings: { h1: ["Reformas"] }, images: { total: 8, missing_alt: 3 } });
+    if (name === "page_metadata") return rpc({ url: args.url, headings: { h1: ["Empresa Ejemplo"] }, images: { total: 8, missing_alt: 3 } });
     return rpc({});
   };
   const html = '<header><a href="tel:+34912345678">912 345 678</a></header><form><input type="email" name="email"><textarea name="mensaje"></textarea></form>';
-  const res = await demo(post("/api/demo/web-intel", { url: "reformas.example.com", mode: "audit" }), env(), URL0, "web-intel", call, async () => html);
+  const res = await demo(post("/api/demo/web-intel", { url: "ejemplo.example.com", mode: "audit" }), env(), URL0, "web-intel", call, async () => html);
   const d = await res.json();
   assert.equal(res.status, 200);
-  assert.deepEqual(seen.sort(), ["extract_links", "page_metadata", "read_url", "seo_audit", "tech_stack"]);
+  assert.deepEqual(seen.sort(), ["extract_links", "page_metadata", "read_url", "seo_audit"]);
   assert.deepEqual(d.result.audit.contact.tel_links, ["+34912345678"]);
   assert.equal(d.result.audit.contact.has_contact_form, true);
   assert.equal(d.result.audit.contact.quote_ctas.length, 1);
   assert.equal(d.result.audit.proof.portfolio_links.length, 1);
   assert.equal(d.result.audit.seo.score, 72);
   assert.equal(d.result.audit.seo.top_fixes[0], 'Añadir <meta name="description">.');
-  assert.deepEqual(d.result.audit.stack.technologies, ["WordPress", "Elementor"]);
-  assert.match(d.result.audit.report_md, /# Diagnóstico web:/);
+  assert.equal("stack" in d.result.audit, false);
+  assert.match(d.result.audit.report_md, /# Diagnóstico de contacto y SEO:/);
 });
 
 test("web-intel audit: detecta teléfono en texto sin tel: y degrada limpio si fallan subherramientas", async () => {

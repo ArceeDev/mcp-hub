@@ -489,13 +489,11 @@
         codeOut(box, (r.markdown || "") + (r.truncated ? T("\n\n[…recortado en la demo]", "\n\n[…truncated in the demo]") : ""), "Markdown");
         return;
       }
-      var c = a.contact || {}, p = a.proof || {}, seo = a.seo || {}, st = a.stack || {};
+      var c = a.contact || {}, p = a.proof || {}, seo = a.seo || {};
       var sc = seo.score;
       var scLabel = sc != null ? (sc + "/100 (" + (seo.grade || "-") + ")") : "-";
-      var techNames = (st.technologies || []).map(function (t) { return typeof t === "string" ? t : (t && t.name) || ""; }).filter(Boolean);
       kv(box, [
         [T("Nota SEO", "SEO score"), scLabel],
-        [T("Tecnología", "Tech stack"), techNames.length ? techNames.join(", ") : T("HTML estático / no detectado", "Static / undetected")],
         [T("Palabras", "Words"), r.word_count],
         [T("URL final", "Final URL"), r.url],
       ]);
@@ -515,21 +513,21 @@
 
       var qOk = c.quote_ctas && c.quote_ctas.length && c.has_contact_form;
       var qWarn = !qOk && ((c.quote_ctas && c.quote_ctas.length) || c.forms_count > 0);
-      auditCard(grid, T("Presupuesto y contacto", "Quote & contact"),
+      auditCard(grid, T("Contacto y solicitud", "Contact & lead"),
         qOk ? "ok" : qWarn ? "warn" : "bad",
         qOk ? T("Completo", "Ready") : qWarn ? T("Parcial", "Partial") : T("Sin CTA claro", "Unclear"),
         [
-          T("Formularios en página: ", "Forms on page: ") + (c.forms_count || 0),
-          (c.quote_ctas && c.quote_ctas.length) ? "CTAs: " + c.quote_ctas.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlaces de presupuesto/contacto", "No quote/contact links"),
+          T("Formularios: ", "Forms: ") + (c.forms_count || 0),
+          (c.quote_ctas && c.quote_ctas.length) ? "CTAs: " + c.quote_ctas.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlaces claros de contacto o solicitud", "No clear contact links"),
         ]);
 
       var wOk = p.portfolio_links && p.portfolio_links.length;
-      auditCard(grid, T("Obras y prueba social", "Works & social proof"),
+      auditCard(grid, T("Proyectos y confianza", "Projects & proof"),
         wOk ? "ok" : "warn",
         wOk ? T("Detectado", "Detected") : T("Sin ruta clara", "Not obvious"),
         [
-          wOk ? T("Rutas: ", "Paths: ") + p.portfolio_links.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlace visible a obras/proyectos", "No clear projects/works link"),
-          T("Reseñas/testimonios: ", "Reviews/testimonials: ") + (p.has_testimonials ? T("sí", "yes") : T("no detectado", "not detected")),
+          wOk ? T("Rutas: ", "Paths: ") + p.portfolio_links.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlace visible a casos o portfolio", "No clear cases/portfolio link"),
+          T("Reseñas: ", "Reviews: ") + (p.has_testimonials ? T("sí", "yes") : T("no detectado", "not detected")),
           p.images_total ? (T("Imágenes: ", "Images: ") + p.images_total + (p.images_missing_alt ? " (" + p.images_missing_alt + T(" sin alt)", " missing alt)") : "")) : null,
         ]);
       box.appendChild(grid);

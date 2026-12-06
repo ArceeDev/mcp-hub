@@ -674,7 +674,7 @@ def demo_block(m: dict, head: bool = True) -> str:
     s = m["slug"]
     if s == "web-intel":
         mopts = "".join(f'<option value="{v}">{t}</option>' for v, t in [
-            ("audit", L("Diagnóstico comercial + SEO (para agencias)", "Commercial + SEO audit (for agencies)")),
+            ("audit", L("Diagnóstico de contacto y SEO", "Contact & SEO audit")),
             ("markdown", L("Solo Markdown limpio (read_url)", "Clean Markdown only (read_url)")),
         ])
         field = ('<label class="demo-field"><span>URL</span><input type="url" name="url" inputmode="url" '

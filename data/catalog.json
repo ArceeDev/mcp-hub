@@ -194,7 +194,7 @@
       ],
       "icon": "globe",
       "prompts": [
-        "Analiza https://empresa-reformas.es: dime si se encuentra fácil el teléfono o WhatsApp, enlaces de obras y presupuesto, qué CMS usa y su nota SEO.",
+        "Analiza https://ejemplo-empresa.es: dime si se encuentra fácil el teléfono o WhatsApp, enlaces de contacto y proyectos, y dame su nota SEO.",
         "Audita el SEO de https://mi-tienda.es y dime las 5 mejoras más importantes.",
         "Compara mi página de precios con la de estos dos competidores.",
         "¿Qué tecnología usa https://ejemplo.com? CMS, analítica y pagos."

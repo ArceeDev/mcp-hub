@@ -749,16 +749,18 @@ svg.logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 1px 6px rgba(204,
 .note-card{padding:24px;border-radius:var(--r-lg)}
 .note-card h2{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .note-card .i{width:20px;height:20px}
-/* diagnóstico web-intel para agencias */
-.demo-audit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.audit-card{padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);display:flex;flex-direction:column;gap:8px;min-width:0}
-.audit-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.875rem}
+/* diagnóstico web-intel para contacto y SEO */
+.demo-out{max-width:100%;overflow:hidden}
+.demo-audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;min-width:0}
+.audit-card{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;overflow:hidden}
+.audit-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 8px;font-size:.875rem}
 .audit-chip{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .audit-chip.ok{background:#DCFCE7;color:#166534}.audit-chip.warn{background:#FEF3C7;color:#92400E}.audit-chip.bad{background:#FEE2E2;color:#991B1B}
-.audit-meta{margin:0;padding-left:16px;font-size:.8125rem;color:var(--ink-2);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.audit-meta{margin:0;padding:0;list-style:none;font-size:.8125rem;line-height:1.45;color:var(--ink-2);display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere;word-break:break-word}
 .audit-sub{font-size:.9375rem;margin:4px 0 0}
-.demo-findings,.demo-fixes{margin:0;padding-left:18px;font-size:.875rem;display:flex;flex-direction:column;gap:4px}
+.demo-findings,.demo-fixes{margin:0;padding-left:18px;font-size:.875rem;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .finding-ok{color:#166534}.finding-warn{color:#92400E}.finding-bad{color:#991B1B}
 .audit-actions{display:flex;flex-wrap:wrap;gap:8px}
-.audit-raw summary{cursor:pointer;font-size:.875rem;font-weight:600;color:var(--ink-2);margin-bottom:8px}
-@media (max-width:720px){.demo-audit-grid{grid-template-columns:1fr}}
+.audit-raw{min-width:0;max-width:100%}.audit-raw summary{cursor:pointer;font-size:.875rem;font-weight:600;color:var(--ink-2);margin-bottom:8px}
+.audit-raw .code,.demo-out .code{max-width:100%;overflow:hidden}
+.demo-out pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
