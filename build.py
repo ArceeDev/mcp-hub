@@ -1150,7 +1150,7 @@ def advisors_page() -> str:
     
     faq = [
         ("¿Tengo que saber de informática para usarlo?", "No. Puedes usar el procesador en el navegador arrastrando los extractos sin instalar nada, o dejar una carpeta vigilada en tu ordenador con un solo comando."),
-        ("¿Mis datos bancarios salen del despacho?", "Con la instalación local, no: el fichero se procesa en tu ordenador y solo viajan la licencia y los créditos gastados. Con el navegador o la carpeta vigilada, sí: el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Subencargados y encargo de tratamiento (art. 28) en /confianza/. Para datos con secreto profesional, usa el modo local."),
+        ("¿Mis datos bancarios salen del despacho?", "Con la instalación local, no: el fichero se procesa en tu ordenador y solo viajan la licencia y los créditos gastados. Con el navegador o la carpeta vigilada, sí: el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Subencargados en /confianza/; el encargo de tratamiento (art. 28) está disponible a petición en " + CONTACT + ". Para datos con secreto profesional, usa el modo local."),
         ("¿Y si la herramienta se equivoca con un apunte?", "Flint no utiliza IA para el cálculo numérico: aplica el algoritmo matemático oficial del cuaderno AEB 43. Comprueba que el saldo inicial más los abonos menos los cargos da el saldo final del banco. Lo que no cuadra queda marcado para que lo revises, y el resultado conviene revisarlo siempre antes de contabilizar."),
         ("¿Es compatible con ContaSol, A3 y Sage?", "Sí. Exporta ficheros de asientos directamente compatibles con ContaSol (DELSOL), plantillas de diario para A3 y hojas de cálculo normalizadas para Excel y Sage 50."),
         ("¿Cuánto cuesta?", "Empiezas con 25 créditos totalmente gratuitos. Después eliges: Plan Despacho desde 49 €/mes (2.500 créditos al mes, unos 625 extractos leídos y conciliados, sin permanencia) o recargas sueltas desde 5 € que no caducan."),
@@ -1167,7 +1167,7 @@ def advisors_page() -> str:
 <p class="small center"><a href="/piloto/" data-ev="cta-asesorias-piloto">¿Preferís que lo montemos con vosotros? Piloto gratis 30 días</a></p>
 <div class="prog-pick center" id="tu-programa" role="group" aria-label="Elige tu programa contable"><span class="muted small">¿A qué programa lo pasas?</span>
 <a class="pill-link" href="/norma43-a-contasol/" data-ev="prog-contasol">ContaSol</a><a class="pill-link" href="/norma43-a-a3/" data-ev="prog-a3">a3</a><a class="pill-link" href="/norma43-a-contaplus/" data-ev="prog-contaplus">ContaPlus / Sage</a><a class="pill-link" href="/norma43-a-excel/" data-ev="prog-excel">Excel / Holded</a></div>
-<ul class="assure center"><li>{icon("check")}<span>{SITE['free_credits']} créditos gratis (unos {SITE['free_credits'] // CREDITS_PER_STATEMENT} extractos leídos y conciliados)</span></li><li>{icon("check")}<span>Sin tarjeta</span></li><li>{icon("check")}<span><a href="https://keyflint.dev/dpa.html">Encargo de tratamiento (art. 28) incluido</a></span></li><li>{icon("check")}<span>Soporte en España</span></li></ul>
+<ul class="assure center"><li>{icon("check")}<span>{SITE['free_credits']} créditos gratis (unos {SITE['free_credits'] // CREDITS_PER_STATEMENT} extractos leídos y conciliados)</span></li><li>{icon("check")}<span>Sin tarjeta</span></li><li>{icon("check")}<span>Encargo de tratamiento (art. 28) a petición: pídelo a <a href="mailto:{CONTACT}">{CONTACT}</a></span></li><li>{icon("check")}<span>Soporte en España</span></li></ul>
 <p class="muted small center">Prueba sin tocar datos de clientes: <a href="/assets/ejemplo/extracto-ejemplo.n43" download>extracto Norma 43 de ejemplo</a> (ficticio) y <a href="/assets/ejemplo/extracto-ejemplo.csv" download>su resultado en CSV</a> · <a href="/#en-vivo">demo en vivo</a>.</p>
 </div></section>
 
@@ -1381,7 +1381,7 @@ def norma43_excel_page() -> str:
         ("¿Cómo comprueba Flint el cuadre bancario del extracto?",
          "Flint aplica el algoritmo matemático oficial del cuaderno AEB 43: verifica el registro 11 (saldo inicial), suma algebraicamente los movimientos de los registros 22 y 23 (debe y haber) y comprueba que coincidan de forma exacta con el registro 33 (saldo final). Si falta un movimiento o el fichero está cortado, te avisa antes de que descuadre tu contabilidad."),
         ("¿Mis datos bancarios están protegidos (RGPD)?",
-         "Totalmente. Los ficheros viajan cifrados bajo TLS, se procesan exclusivamente en memoria volátil y se descartan inmediatamente tras generar el resultado. Nunca se almacenan ni se usan para entrenar modelos de IA (RGPD Art. 28). Para despachos con máxima exigencia de secreto profesional, el modo local con uvx procesa el extracto 100% dentro de tu propio ordenador sin que salga a internet."),
+         "Totalmente. Los ficheros viajan cifrados bajo TLS, se procesan exclusivamente en memoria volátil y se descartan inmediatamente tras generar el resultado. Nunca se almacenan ni se usan para entrenar modelos de IA. Para despachos con máxima exigencia de secreto profesional, el modo local con uvx procesa el extracto 100% dentro de tu propio ordenador sin que salga a internet."),
         ("¿Cuánto cuesta convertir extractos bancarios a Excel?",
          "Comienzas con 25 créditos totalmente gratuitos (unos 25 extractos bancarios, sin tarjeta). Después puedes recargar saldo libremente desde 5 € (unos 5 céntimos por extracto) sin cuotas mensuales fijas obligatorias: pagas solo lo que procesas y los créditos no caducan."),
     ]
@@ -2572,7 +2572,7 @@ def trust_page() -> str:
          'Titular y datos fiscales en el <a href="/aviso-legal/">aviso legal</a>.</p>'),
     ]
     return legal_page("/confianza/", "Confianza", "Confianza y protección de datos para despachos",
-                      "Qué sale de tu despacho en cada modo, quién lo trata y cómo firmamos el encargo de tratamiento. Para datos con secreto profesional, el modo local procesa todo en tu ordenador.",
+                      "Qué sale de tu despacho en cada modo, quién lo trata y cómo pedir el encargo de tratamiento. Para datos con secreto profesional, el modo local procesa todo en tu ordenador.",
                       s)
 
 
