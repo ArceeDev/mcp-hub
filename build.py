@@ -534,7 +534,7 @@ def page(path: str, title: str, desc: str, body: str, ld: list | None = None, no
 <div><h3>Legal y soporte</h3><ul><li><a href="/terminos/">Términos de uso</a></li><li><a href="/reembolsos/">Reembolsos</a></li><li><a href="/aviso-legal/">Aviso legal</a></li><li><a href="/estado/">Estado del servicio</a></li><li><a href="https://keyflint.dev/privacy.html">Privacidad</a></li><li><a href="/confianza/">Confianza y datos</a></li><li><a href="https://keyflint.dev/dpa.html">Encargo de tratamiento</a></li><li><a href="{SITE['contact']}">{e(CONTACT)}</a></li></ul></div>
 </div>
 <div class="foot-base">
-<p class="muted small">© {dt.date.today().year} KeyFlint · Los servidores se ejecutan en tu equipo y no guardan tus datos.</p>
+<p class="muted small">© {dt.date.today().year} KeyFlint · En modo local el fichero no sale de tu ordenador; en el navegador o la carpeta vigilada se procesa en memoria y no se guarda. <a href="/confianza/">Cómo tratamos los datos</a>.</p>
 <div class="badges">
 <a class="badge-pill" href="https://stripe.com" rel="noopener"><span class="muted">Pagos con</span>{brand("stripe")}<b>Stripe</b></a>
 <a class="badge-pill kf" href="https://keyflint.dev"><span class="muted">Licencias</span><span class="kf-mark">{icon("logo", "logo")}by&nbsp;KeyFlint</span></a>
@@ -560,7 +560,7 @@ def page(path: str, title: str, desc: str, body: str, ld: list | None = None, no
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE['url']}/assets/{'og-flint-en.png' if T['locale'].startswith('en') else 'og-flint.png'}">
+<meta property="og:image" content="{SITE['url']}/assets/{'og-flint-en.png' if T['locale'].startswith('en') else 'og-flint-v2.png'}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Flint">
@@ -571,7 +571,7 @@ def page(path: str, title: str, desc: str, body: str, ld: list | None = None, no
 <meta name="twitter:creator" content="@keyflint">
 <meta name="twitter:title" content="{e(title)}">
 <meta name="twitter:description" content="{e(desc)}">
-<meta name="twitter:image" content="{SITE['url']}/assets/{'og-flint-en.png' if T['locale'].startswith('en') else 'og-flint.png'}">
+<meta name="twitter:image" content="{SITE['url']}/assets/{'og-flint-en.png' if T['locale'].startswith('en') else 'og-flint-v2.png'}">
 <meta name="twitter:image:alt" content="Flint">
 <meta name="theme-color" content="#0B0D17">
 <meta name="color-scheme" content="light">
@@ -610,7 +610,7 @@ def page(path: str, title: str, desc: str, body: str, ld: list | None = None, no
 def mcp_card(m: dict) -> str:
     chips = "".join(f'<li><code>{e(t[0].split(",")[0])}</code></li>' for t in m["tools"][:3])
     glyph = {t[1]: t[0] for t in EN_TOOLS}.get(m["slug"])
-    top = (f'<img class="flint-glyph" src="/assets/flint/{glyph}.svg" alt="" width="44" height="44">' if glyph
+    top = (f'<img class="flint-glyph" src="/assets/flint/{glyph}.svg" alt="Icono de {e(m["name"])}" width="44" height="44">' if glyph
            else f'<span class="tile">{icon(m["icon"])}</span>')
     return f"""<div class="card mcp-card en-tool">
 <div class="card-top">{top}<code class="muted small">{e(m['package'])}</code></div>
@@ -736,7 +736,7 @@ def seal(compact: bool = False) -> str:
     lis = "".join(f'<li><span class="tile tile-sm">{icon(i)}</span><div><h3>{t}</h3><p>{d}</p></div></li>' for i, t, d in items)
     return f"""<section class="section{' tight' if compact else ''}"><div class="wrap"><div class="seal glass">
 <div class="seal-badge" aria-hidden="true">{icon("check")}<span>{L("Cuadre<br>comprobado", "Balance<br>verified")}</span></div>
-<div><h2>{L("Rigor contable estricto: 0% errores de cálculo, 0% alucinaciones", "Strict accounting rigor: 0% calculation errors, 0% hallucinations")}</h2><ul class="seal-list">{lis}</ul></div>
+<div><h2>{L("Saldo comprobado con la suma de todos los movimientos. Lo que no cuadra queda marcado para que lo revises.", "Closing balance checked against every movement. Anything that does not add up is flagged for you to review.")}</h2><ul class="seal-list">{lis}</ul></div>
 </div></div></section>"""
 
 
@@ -786,7 +786,7 @@ def home() -> str:
         ("key", "Una licencia para todo", "La misma clave funciona en todos los servidores. Sin cuentas ni contraseñas que recordar."),
         ("gauge", "Pagas por uso", "Cada herramienta tiene un coste fijo en créditos. Validaciones y utilidades, gratis."),
         ("refund", "Lo que falla no se cobra", "Los ficheros no válidos se rechazan antes de cobrar y, si algo falla después, se reembolsa solo."),
-        ("lock", "Tus ficheros no salen de tu equipo", "El servidor se ejecuta en tu ordenador. Solo se comunica con KeyFlint para la licencia y el saldo."),
+        ("lock", "Tú eliges dónde se procesa", "Modo local: el fichero no sale de tu ordenador. Navegador y carpeta vigilada: el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda."),
         ("target", "Cálculo exacto al céntimo", "La misma entrada da siempre el mismo resultado matemático, sin IA inventando cifras. Cada apunte es 100% auditable."),
         ("shield", "Licencias criptográficas", "Firmadas con Ed25519 y verificadas en local en menos de un milisegundo."),
     ]
@@ -805,13 +805,14 @@ def home() -> str:
         ("¿Qué es un servidor MCP?", "MCP (Model Context Protocol) es el estándar abierto con el que agentes de IA como Claude o Cursor usan herramientas externas. Un servidor MCP le da a tu agente capacidades nuevas: leer extractos bancarios, convertir ficheros contables o auditar webs."),
         ("¿Necesito saber programar?", "No. Pulsas un botón en Claude Desktop, Cursor o VS Code, o copias un bloque en Codex, Antigravity o Windsurf. Solo hay que instalar uv una vez, con un comando que te damos."),
         ("¿Cómo se cuentan los créditos?", "Cada herramienta tiene un coste fijo que el agente ve antes de usarla. Las validaciones y utilidades cuestan 0. Si una llamada falla, el crédito se devuelve automáticamente."),
-        ("¿Dónde se procesan mis datos?", "En tu propio ordenador. El servidor se ejecuta en local y solo contacta con KeyFlint para verificar la licencia y descontar créditos. Tus ficheros no salen de tu equipo."),
+        ("¿Dónde se procesan mis datos?", "Depende del modo. Modo local (uvx, Claude Desktop): el fichero no sale de tu ordenador; solo viajan la licencia y los créditos gastados. Navegador, carpeta vigilada y conector remoto: el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Detalle en /confianza/."),
         ("¿Funciona en Windows, macOS y Linux?", "Sí, en los tres. Los servidores se ejecutan con uv, que funciona igual en todos ellos."),
     ]
     min_price = min(p["price"] for p in SITE["packs"])
     body = f"""
 <section class="hero"><div class="glow" aria-hidden="true"></div><div class="wrap hero-grid">
 <div class="hero-copy">
+<p class="small"><a href="/asesorias/" data-ev="home-asesorias">¿Eres asesor o gestoría? Ve a la página para asesorías {icon("arrow-right")}</a></p>
 <div class="kicker"><span class="pill"><span class="pill-dot"></span><span>Herramientas contables y servidores MCP deterministas</span></span></div>
 <h1>Herramientas para tu IA que no se inventan nada</h1>
 <p class="lead">{e(SITE['tagline'])} Funcionan en Claude, Cursor, VS Code, Codex, Antigravity y 10 clientes más.</p>
@@ -823,7 +824,7 @@ def home() -> str:
   <span class="door-body">
     <span class="door-badge">Para Asesorías y Despachos</span>
     <strong>Extractos Norma 43 a Excel, uno a uno o por lotes</strong>
-    <small>Convierte ficheros .n43 de cualquier banco español a Excel con cuadre garantizado. Valida VeriFactu y Facturae sin tocar la terminal.</small>
+    <small>Convierte ficheros .n43 de cualquier banco español a Excel con el saldo comprobado. Valida VeriFactu y Facturae sin tocar la terminal.</small>
   </span>
   <span class="door-arr">{icon("arrow-right")}</span>
 </a>
@@ -841,7 +842,7 @@ def home() -> str:
 <div class="cta-row"><a class="btn btn-primary btn-lg" href="/probar/">{icon("key")}Probar con {SITE['free_credits']} créditos gratis</a>
 <a class="btn btn-ghost btn-lg" href="#en-vivo">{icon("arrow-right")}Ver la demo en vivo</a></div>
 <ul class="assure">
-<li>{icon("check")}{SITE['free_credits']} créditos gratis sin tarjeta</li><li>{icon("check")}Sin permanencia ni suscripción obligatoria</li><li>{icon("check")}Tus datos contables nunca salen de tu equipo</li></ul>
+<li>{icon("check")}{SITE['free_credits']} créditos gratis sin tarjeta</li><li>{icon("check")}Sin permanencia ni suscripción obligatoria</li><li>{icon("check")}Modo local: tus ficheros no salen de tu ordenador</li></ul>
 </div>
 <figure class="demo glass en-video"><video controls preload="none" playsinline poster="/assets/video/flint-lanzamiento-es.webp" width="1280" height="720">
 <source src="/assets/video/flint-lanzamiento-es.mp4" type="video/mp4"></video>
@@ -973,11 +974,11 @@ ROI_TASKS = [  # (clave, (texto ES, texto EN), créditos por unidad, unidades/me
 ]
 
 
-def roi_calc() -> str:
+def roi_calc(skip: tuple = ()) -> str:
     """Calculadora de ahorro con las cifras del visitante. Coste por crédito = recarga mínima (sin bonus)."""
     tp = SITE["topup"]
     cfg = {"eur_per_credit": round(1 / tp["rate"], 4), "tasks": {k: [c, n, a, r] for k, _, c, n, a, r in ROI_TASKS}}
-    opts = "".join(f'<option value="{k}">{e(L(*t))}</option>' for k, t, *_ in ROI_TASKS)
+    opts = "".join(f'<option value="{k}">{e(L(*t))}</option>' for k, t, *_ in ROI_TASKS if k not in skip)
     k0, _, c0, n0, a0, r0 = ROI_TASKS[0]
     field = lambda name, label, val, suf, mx: (f'<label class="demo-field"><span>{label}</span><span class="roi-in">'
                                                f'<input type="number" name="{name}" value="{val}" min="0" max="{mx}" step="1" inputmode="numeric">'
@@ -1068,7 +1069,7 @@ def pricing() -> str:
         ("¿Qué es un equipo?", "Cada ordenador o servidor donde usas la licencia. La licencia gratis permite 1; Pro, 3."),
         ("¿Puedo cancelar Pro?", "Sí, cuando quieras y sin permanencia, desde el enlace de gestión del correo de Stripe o escribiéndonos."),
         ("¿El precio incluye impuestos?", "Las recargas en euros llevan el IVA incluido: pagas exactamente el importe que eliges. Pro se cobra en dólares y Stripe añade los impuestos de tu país y te muestra el total en tu moneda."),
-        ("¿Qué datos guardáis?", "Ninguno de tus ficheros: los servidores se ejecutan en tu equipo. Solo registramos la licencia y el consumo de créditos."),
+        ("¿Qué datos guardáis?", "Ninguno de tus ficheros. En modo local el fichero no sale de tu ordenador. En el navegador, la carpeta vigilada o el conector remoto, viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Solo registramos la licencia y el consumo de créditos (detalle en /confianza/)."),
     ]
     body = f"""
 <section class="hero hero-sm center"><div class="glow" aria-hidden="true"></div><div class="wrap narrow">
@@ -1128,9 +1129,11 @@ def onboarding_block() -> str:
 <li class="card" data-installer='{{"slug": "alta"}}'><h3><span class="step-n">2</span>Un comando, una sola vez</h3>
 <label class="lic"><span class="lic-field"><input type="text" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu LIC-…" data-license aria-label="Tu licencia"><span class="lic-state" data-license-state aria-live="polite"></span></span>
 <span class="lic-help"></span></label>
+<details><summary class="small"><b>Para tu informático:</b> el comando de instalación</summary>
 {code_block("alta-win", win, "Windows · PowerShell")}
 {code_block("alta-nix", nix, "macOS / Linux · Terminal")}
-<p class="muted small">Crea la carpeta <b>Flint Extractos</b>, instala el motor si falta y deja la vigilancia arrancando sola al iniciar sesión (Windows: carpeta Inicio; macOS: LaunchAgent; Linux: servicio de usuario). Para quitarlo, repite el comando cambiando <code>--al-iniciar</code> por <code>--quitar-inicio</code>. <a href="/lote.py">Ver el código</a>.</p></li>
+</details>
+<p class="muted small">Si no quieres instalar nada, usa el <a href="/lote/">procesador en el navegador</a>. El comando crea la carpeta <b>Flint Extractos</b>, instala el motor si falta y deja la vigilancia arrancando sola al iniciar sesión (Windows: carpeta Inicio; macOS: LaunchAgent; Linux: servicio de usuario). Para quitarlo, repite el comando cambiando <code>--al-iniciar</code> por <code>--quitar-inicio</code>. <a href="/lote.py">Ver el código</a>.</p></li>
 <li class="card"><h3><span class="step-n">3</span>Una subcarpeta por cliente</h3>
 <p>Crea dentro <code>Flint Extractos/García SL</code>, <code>Flint Extractos/Bar Pepe</code>… y suelta ahí los <code>.n43</code>, <code>.c43</code> o facturas <code>.xml</code> que descargas del banco o del cliente.</p>
 <ul class="checks"><li>{icon("check")}<span>En segundos aparece el informe auditable <code>.flint.json</code> junto a cada fichero</span></li>
@@ -1147,8 +1150,8 @@ def advisors_page() -> str:
     
     faq = [
         ("¿Tengo que saber de informática para usarlo?", "No. Puedes usar el procesador en el navegador arrastrando los extractos sin instalar nada, o dejar una carpeta vigilada en tu ordenador con un solo comando."),
-        ("¿Mis datos bancarios salen del despacho?", "Con la instalación local o carpeta vigilada, no: los ficheros se procesan en tu equipo. En el navegador viajan cifrados (TLS) a nuestro servidor en la red de Cloudflare, se procesan en memoria y no se guardan. Encargo de tratamiento (art. 28 RGPD) en /confianza/."),
-        ("¿Y si la herramienta se equivoca con un apunte?", "Flint no utiliza IA para el cálculo numérico: aplica el algoritmo matemático oficial del cuaderno AEB 43. Verifica saldo inicial, sumas de debe y haber y saldo final. Error de cálculo: 0%."),
+        ("¿Mis datos bancarios salen del despacho?", "Con la instalación local, no: el fichero se procesa en tu ordenador y solo viajan la licencia y los créditos gastados. Con el navegador o la carpeta vigilada, sí: el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Subencargados y encargo de tratamiento (art. 28) en /confianza/. Para datos con secreto profesional, usa el modo local."),
+        ("¿Y si la herramienta se equivoca con un apunte?", "Flint no utiliza IA para el cálculo numérico: aplica el algoritmo matemático oficial del cuaderno AEB 43. Comprueba que el saldo inicial más los abonos menos los cargos da el saldo final del banco. Lo que no cuadra queda marcado para que lo revises, y el resultado conviene revisarlo siempre antes de contabilizar."),
         ("¿Es compatible con ContaSol, A3 y Sage?", "Sí. Exporta ficheros de asientos directamente compatibles con ContaSol (DELSOL), plantillas de diario para A3 y hojas de cálculo normalizadas para Excel y Sage 50."),
         ("¿Cuánto cuesta?", "Empiezas con 25 créditos totalmente gratuitos. Después eliges: Plan Despacho desde 49 €/mes (2.500 créditos al mes, unos 625 extractos leídos y conciliados, sin permanencia) o recargas sueltas desde 5 € que no caducan."),
     ]
@@ -1156,15 +1159,16 @@ def advisors_page() -> str:
     body = f"""
 <section class="hero"><div class="glow" aria-hidden="true"></div><div class="wrap narrow center">
 <div class="kicker"><span class="pill"><span class="pill-dot"></span><span>Software para despachos contables y asesorías</span></span></div>
-<h1>Conciliación bancaria Norma 43 y facturas en 1 segundo, sin picar datos</h1>
-<p class="lead">Pasa extractos bancarios (.n43, .c43) y facturas XML directamente a Excel, ContaSol o A3, con el saldo comprobado movimiento a movimiento. Sin permanencia ni módulos caros.</p>
+<h1>Conciliación bancaria Norma 43 y facturas en segundos, sin picar datos</h1>
+<p class="lead">Pasa extractos bancarios (.n43, .c43) y facturas XML directamente a Excel, ContaSol o A3, con el saldo comprobado. Lo que no cuadra queda marcado para que lo revises. Sin permanencia ni módulos caros.</p>
 <div class="cta-row center">
 <a class="btn btn-primary btn-lg" href="#tu-programa" data-ev="cta-asesorias-extracto">{icon("download")}Probar con un extracto mío</a>
-<a class="btn btn-ghost btn-lg" href="/piloto/" data-ev="cta-asesorias-piloto">{icon("chat")}Piloto gratis 30 días</a>
 </div>
+<p class="small center"><a href="/piloto/" data-ev="cta-asesorias-piloto">¿Preferís que lo montemos con vosotros? Piloto gratis 30 días</a></p>
 <div class="prog-pick center" id="tu-programa" role="group" aria-label="Elige tu programa contable"><span class="muted small">¿A qué programa lo pasas?</span>
 <a class="pill-link" href="/norma43-a-contasol/" data-ev="prog-contasol">ContaSol</a><a class="pill-link" href="/norma43-a-a3/" data-ev="prog-a3">a3</a><a class="pill-link" href="/norma43-a-contaplus/" data-ev="prog-contaplus">ContaPlus / Sage</a><a class="pill-link" href="/norma43-a-excel/" data-ev="prog-excel">Excel / Holded</a></div>
-<ul class="assure center"><li>{icon("check")}<span>{SITE['free_credits']} créditos gratis (unos 8 extractos)</span></li><li>{icon("check")}<span>Sin tarjeta</span></li><li>{icon("check")}<span>RGPD Art. 28 estricto</span></li><li>{icon("check")}<span>Soporte en España</span></li></ul>
+<ul class="assure center"><li>{icon("check")}<span>{SITE['free_credits']} créditos gratis (unos {SITE['free_credits'] // CREDITS_PER_STATEMENT} extractos leídos y conciliados)</span></li><li>{icon("check")}<span>Sin tarjeta</span></li><li>{icon("check")}<span><a href="https://keyflint.dev/dpa.html">Encargo de tratamiento (art. 28) incluido</a></span></li><li>{icon("check")}<span>Soporte en España</span></li></ul>
+<p class="muted small center">Prueba sin tocar datos de clientes: <a href="/assets/ejemplo/extracto-ejemplo.n43" download>extracto Norma 43 de ejemplo</a> (ficticio) y <a href="/assets/ejemplo/extracto-ejemplo.csv" download>su resultado en CSV</a> · <a href="/#en-vivo">demo en vivo</a>.</p>
 </div></section>
 
 <!-- 1. SOLUCIONES DIRECTAS: ARRIBA Y SIN ESPERAS -->
@@ -1204,10 +1208,11 @@ def advisors_page() -> str:
 </ul>
 <div class="cta-row" style="margin-top:18px"><a class="btn btn-primary" href="/lote/">{icon("download")}<span>Abrir procesador online</span></a></div>
 </div>
-<div class="card-flat"><p class="small"><b>Windows (PowerShell)</b> — procesa o vigila tu carpeta de extractos:</p>
+<div class="card-flat"><details><summary class="small"><b>Para tu informático:</b> comandos de la carpeta vigilada</summary>
+<p class="small"><b>Windows (PowerShell)</b> — procesa o vigila tu carpeta de extractos:</p>
 {code_block("lote-ps", f"irm {SITE['url']}/lote.ps1 | iex", "PowerShell")}
 <p class="small"><b>macOS y Linux</b> — terminal:</p>
-{code_block("lote-sh", f"curl -LsSf {SITE['url']}/lote.sh | sh -s -- ./extractos --vigilar", "Terminal")}</div>
+{code_block("lote-sh", f"curl -LsSf {SITE['url']}/lote.sh | sh -s -- ./extractos --vigilar", "Terminal")}</details></div>
 </div></section>
 
 <!-- 2b. CONECTOR ÚNICO PARA EL DESPACHO (Norma 43 + ContaBridge en una URL) -->
@@ -1221,16 +1226,17 @@ def advisors_page() -> str:
 <li>{icon("check")}<span>Claude: Ajustes → Conectores → Añadir conector personalizado → pega la URL</span></li>
 </ul>
 </div>
-<div class="card-flat"><p class="small"><b>URL del conector</b>:</p>
+<div class="card-flat"><details><summary class="small"><b>Para tu informático:</b> URL del conector y cabeceras</summary>
+<p class="small"><b>URL del conector</b>:</p>
 {code_block("despacho-url", f"{SITE['url']}/despacho/mcp", "URL")}
-<p class="small muted" style="margin-top:14px">Clientes con cabeceras (Claude Code, Cursor, VS Code): <code>Authorization: Bearer LIC-…</code> y sin OAuth.</p></div>
+<p class="small muted" style="margin-top:14px">Clientes con cabeceras (Claude Code, Cursor, VS Code): <code>Authorization: Bearer LIC-…</code> y sin OAuth.</p></details></div>
 </div></section>
 
 <!-- 3. SELLO DE RIGOR CONTABLE & SEGURIDAD -->
 {seal(compact=True)}
 
 <!-- 4. CALCULADORA DE RENTABILIDAD / ROI PARA EL DESPACHO -->
-{roi_calc()}
+{roi_calc(skip=("web",))}
 
 <!-- 4b. PLAN DESPACHO -->
 {despacho_plans()}
@@ -1246,11 +1252,11 @@ def advisors_page() -> str:
 
 <!-- 7. BANDA DE CIERRE -->
 <section class="section"><div class="wrap"><div class="cta-band">
-<div><h2>Prueba con los extractos de este mes</h2><p class="lead-sm">{SITE['free_credits']} créditos gratis (unos 8 extractos), sin tarjeta y sin instalar nada. ¿Preferís que lo montemos con vosotros? Piloto de 30 días gratis.</p></div>
-<div class="cta-row"><a class="btn btn-primary btn-lg" href="#tu-programa" data-ev="cta-asesorias-extracto-fin">{icon("download")}<span>Probar con un extracto mío</span></a><a class="btn btn-ghost btn-lg" href="/piloto/" data-ev="cta-asesorias-piloto-fin"><span>Pedir piloto de 30 días</span></a></div>
+<div><h2>Prueba con los extractos de este mes</h2><p class="lead-sm">{SITE['free_credits']} créditos gratis (unos {SITE['free_credits'] // CREDITS_PER_STATEMENT} extractos leídos y conciliados), sin tarjeta y sin instalar nada. ¿Preferís que lo montemos con vosotros? <a href="/piloto/" data-ev="cta-asesorias-piloto-fin">Pedid el piloto de 30 días</a>.</p></div>
+<div class="cta-row"><a class="btn btn-primary btn-lg" href="#tu-programa" data-ev="cta-asesorias-extracto-fin">{icon("download")}<span>Probar con un extracto mío</span></a></div>
 </div></div></section>"""
     return page("/asesorias/", "Conciliación bancaria Norma 43 y facturas para asesorías · Flint by KeyFlint",
-                "Concilia extractos bancarios Norma 43, exporta asientos para ContaSol y A3 y audita facturas electrónicas. 0% errores de cálculo y 25 créditos gratis.",
+                "Concilia extractos bancarios Norma 43, exporta asientos para ContaSol y A3 y audita facturas electrónicas. Saldo comprobado y 25 créditos gratis.",
                 body, [faq_ld(faq)])
 
 
@@ -1322,6 +1328,7 @@ def batch_page() -> str:
 <span class="tile">{icon("download")}</span><b>{L("Arrastra aquí los ficheros o haz clic para elegirlos", "Drop files here or click to choose them")}</b>
 <span class="muted small">.n43 · .c43 · .q43 · .csv · .pdf · .xml · .xsig · {L("hasta 10 MB cada uno", "up to 10 MB each")}</span></label>
 <div class="sample-bar"><button type="button" class="btn-sample" data-batch-sample>{icon("refresh")}<span>{L("Cargar extracto de prueba (demo en 1 clic)", "Load sample bank statement (1-click demo)")}</span></button></div>
+<p class="muted small">{L("Prueba sin tocar datos de clientes: descarga un", "Try it without client data: download a")} <a href="/assets/ejemplo/extracto-ejemplo.n43" download>{L("extracto Norma 43 de ejemplo", "sample Norma 43 statement")}</a> {L("(ficticio) y", "(fictitious) and")} <a href="/assets/ejemplo/extracto-ejemplo.csv" download>{L("su resultado en CSV", "its CSV result")}</a>.</p>
 <div class="tw batch-list" data-batch-list hidden><table class="uso-t"><thead><tr><th>{L("Fichero", "File")}</th><th>{L("Tipo", "Type")}</th><th>{L("Estado", "Status")}</th><th>{L("Detalle", "Detail")}</th><th class="num"></th></tr></thead><tbody data-batch-rows></tbody></table></div>
 <div class="batch-actions"><button class="btn btn-primary btn-lg" type="submit" data-batch-go disabled>{icon("refresh")}<span>{L("Procesar", "Process")}</span></button>
 <button class="btn btn-ghost" type="button" data-batch-stop hidden>{L("Detener", "Stop")}</button>
@@ -1420,7 +1427,7 @@ def norma43_excel_page() -> str:
 <li>{icon("check")}<span><b>Concepto común y propio:</b> código de operación bancaria normalizado según el cuaderno 43.</span></li>
 <li>{icon("check")}<span><b>Concepto detallado (Registros 23):</b> descripción completa del movimiento (hasta 5 líneas de detalle).</span></li>
 <li>{icon("check")}<span><b>Importe (€):</b> debe (-) y haber (+) separados con signo contable exacto.</span></li>
-<li>{icon("check")}<span><b>Saldo final comprobado:</b> cuadre matemático garantizado con el saldo bancario real.</span></li>
+<li>{icon("check")}<span><b>Saldo final comprobado:</b> se comprueba contra la suma de todos los movimientos. Lo que no cuadra queda marcado para que lo revises.</span></li>
 </ul></div>
 
 <div><h2 class="h3">Por qué usar Flint frente a otros métodos</h2>
@@ -1428,9 +1435,9 @@ def norma43_excel_page() -> str:
 <tbody>
 <tr><td>Picar a mano en Excel</td><td>20 min/cuenta</td><td>Muy alto</td><td>Horas perdidas</td></tr>
 <tr><td>Software tradicional de escritorio</td><td>5 min/cuenta</td><td>Medio</td><td>300 €/año + licencias</td></tr>
-<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>1 segundo</b></td><td><b>0% (AEB 43)</b></td><td><b>25 gratis · Recarga libre desde 5 €</b></td></tr>
+<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>Segundos</b></td><td><b>Bajo: lo que no cuadra queda marcado</b></td><td><b>25 gratis · Recarga libre desde 5 €</b></td></tr>
 </tbody></table></div>
-<p class="muted small">Garantía de privacidad: procesamiento en memoria volátil bajo RGPD Art. 28, sin guardar tus ficheros. <a href="/confianza/">Ver informe de confianza</a>.</p></div>
+<p class="muted small">En esta página el fichero viaja cifrado a nuestro servidor, se procesa en memoria y no se guarda. Con la instalación local no sale de tu ordenador. <a href="/confianza/">Ver informe de confianza</a>.</p></div>
 </div>
 
 <div class="card-flat batch-term"><p class="small"><b>¿Gestionas decenas de extractos bancarios al mes en tu despacho?</b> Deja una carpeta vigilada en tu ordenador: cualquier extracto bancario que guardes se convertirá a Excel automáticamente en segundo plano:</p>
@@ -2114,7 +2121,7 @@ def en_code(id_: str, text: str, label: str = "") -> str:
 def en_tool_card(t) -> str:
     glyph, slug, name, pkg, _, one, desc = t
     return f"""<div class="card mcp-card en-tool">
-<div class="card-top"><img class="flint-glyph" src="/assets/flint/{glyph}.svg" alt="" width="44" height="44"><code class="muted small">{e(pkg)}</code></div>
+<div class="card-top"><img class="flint-glyph" src="/assets/flint/{glyph}.svg" alt="{e(name)} icon" width="44" height="44"><code class="muted small">{e(pkg)}</code></div>
 <h3>{e(name)}</h3>
 <p><b>{e(one)}</b></p>
 <p class="muted small">{e(desc)}</p>
@@ -2227,7 +2234,7 @@ def en_home() -> str:
         ("target", "Deterministic", "Same file in, same result out. Run it twice and the SHA-256 of the output matches."),
         ("refund", "Pay only when it works", "Each tool has a fixed credit cost. Invalid files are rejected before charging, and failed calls are refunded automatically."),
         ("shield", "Flags, never guesses", "Anything uncertain is marked for review instead of being invented."),
-        ("lock", "Your files stay with you", "Run locally with uvx and your files never leave your machine, or use the remote connector with OAuth."),
+        ("lock", "You choose where files are processed", "Local mode (uvx): the file never leaves your computer. Browser, watched folder and remote connector: the file travels encrypted to our server, is processed in memory and is not stored."),
         ("key", "One license, every tool", "Signed Ed25519 license tokens, verified locally in under a millisecond."),
         ("ledger", "Source on GitHub", "Plain, tested Python under the Business Source License 1.1. Read exactly what your AI runs."),
     ]
@@ -2238,7 +2245,7 @@ def en_home() -> str:
     faq = [
         ("What is MCP?", "The Model Context Protocol is the open standard that lets AI clients such as Claude, ChatGPT, Cursor and VS Code call external tools. Flint is a set of MCP servers your AI can call when it needs an exact answer."),
         ("Is it open source?", "The code is public on GitHub under the Business Source License 1.1: you can read it, run it and audit it. Commercial use goes through a license with credits."),
-        ("Where are my files processed?", "Locally, if you run the servers with uvx: only the license check and the credit count reach our servers. With the remote connector, files are processed to answer the call and are not stored."),
+        ("Where are my files processed?", "Locally, if you run the servers with uvx: only the license check and the credit count reach our servers. With the browser batch processor, the watched folder or the remote connector, files travel encrypted to our server, are processed in memory and are not stored."),
         ("Is Flint Fiscal a certified invoicing system?", "No. It reviews VeriFactu and Facturae files before you send them. It does not send anything to the Spanish tax agency and does not certify compliance."),
         ("Why so many Spanish formats?", "That is where AI fails most and nobody else covers it: Norma 43 statements, a3 and ContaPlus exports, VeriFactu. Flint Web and Flint Data work for any country."),
         ("What if I run out of credits or want a refund?", "Tools tell your AI when credits run out and nothing is charged. Top up from €5 and the credits land on the same license, with no config changes. Within 14 days we refund a top-up or your first Pro month if you used less than 20% of its credits; failed calls are never charged."),
@@ -2266,7 +2273,7 @@ def en_home() -> str:
   <span class="door-body">
     <span class="door-badge">For AI Engineers &amp; Developers</span>
     <strong>Deterministic MCP Servers for Claude &amp; Cursor</strong>
-    <small>Run local tools via uvx with Ed25519 verified licenses. 0% calculation hallucinations.</small>
+    <small>Run local tools via uvx with Ed25519 verified licenses. No AI in the calculations: anything uncertain is flagged.</small>
   </span>
   <span class="door-arr">{icon("arrow-right")}</span>
 </a>

@@ -70,7 +70,7 @@ ty = 330
 draw.text((tx, ty), title_text, font=font_title, fill=TEXT_WHITE)
 
 # Subtítulo explicativo
-sub_text = "Conversión de extractos bancarios en 1 segundo con cuadre 100% certificado."
+sub_text = "Extractos Norma 43 a Excel en segundos, con el saldo comprobado."
 bbox_sub = draw.textbbox((0, 0), sub_text, font=font_sub)
 sw = bbox_sub[2] - bbox_sub[0]
 sx = (W - sw) // 2
@@ -78,15 +78,15 @@ sy = 400
 draw.text((sx, sy), sub_text, font=font_sub, fill=TEXT_MUTED)
 
 # Footer con dominios y garantías
-foot_text = "mcp.keyflint.dev  ·  RGPD Art. 28  ·  Procesamiento en memoria UE"
+foot_text = "mcp.keyflint.dev  ·  Encargo de tratamiento (art. 28)  ·  Modo local disponible"
 bbox_foot = draw.textbbox((0, 0), foot_text, font=font_sub)
 fw = bbox_foot[2] - bbox_foot[0]
 fx = (W - fw) // 2
 fy = 520
 draw.text((fx, fy), foot_text, font=font_sub, fill=(100, 116, 139))
 
-out1 = Path(r"C:\Users\Usuario\mcp-hub\assets\og-flint.png")
-out2 = Path(r"C:\Users\Usuario\mcp-hub\public\assets\og-flint.png")
+out1 = Path(r"C:\Users\Usuario\mcp-hub\assets\og-flint-v2.png")
+out2 = Path(r"C:\Users\Usuario\mcp-hub\public\assets\og-flint-v2.png")
 im.save(out1, "PNG", optimize=True)
 im.save(out2, "PNG", optimize=True)
 print(f"[OK] Generado og-flint.png limpio sin 'Flint by KeyFlint' ({out1})")
