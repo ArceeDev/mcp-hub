@@ -229,7 +229,7 @@ function buildAuditReport({ read, links, seo, stack, meta, htmlSignals }) {
   }
 
   const h1List = meta?.headings?.h1 || [];
-  const techs = stack?.technologies || [];
+  const techs = (stack?.technologies || []).map((t) => (typeof t === "string" ? t : t?.name)).filter(Boolean);
   const lines = [
     `# Diagnóstico web: ${read.url}`,
     read.title ? `- **Título:** ${read.title}` : null,

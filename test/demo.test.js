@@ -68,7 +68,7 @@ test("web-intel audit: diagnóstico comercial + SEO con teléfonos, presupuesto,
     if (name === "read_url") return rpc({ url: args.url, title: "Reformas Madrid", word_count: 320, markdown: "Reformas integrales. Llámanos al 912 345 678." });
     if (name === "extract_links") return rpc({ url: args.url, internal: [{ url: "https://reformas.example.com/presupuesto", text: "Pide presupuesto" }, { url: "https://reformas.example.com/obras", text: "Nuestras obras" }], external: [{ url: "https://wa.me/34600111222", text: "WhatsApp" }] });
     if (name === "seo_audit") return rpc({ url: args.url, score: 72, grade: "C", top_fixes: ["Add <meta name=description>.", "Use exactly one <h1>."] });
-    if (name === "tech_stack") return rpc({ url: args.url, technologies: ["WordPress", "Elementor"] });
+    if (name === "tech_stack") return rpc({ url: args.url, technologies: [{ name: "WordPress", evidence: "html" }, { name: "Elementor", evidence: "html" }] });
     if (name === "page_metadata") return rpc({ url: args.url, headings: { h1: ["Reformas"] }, images: { total: 8, missing_alt: 3 } });
     return rpc({});
   };

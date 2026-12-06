@@ -492,9 +492,10 @@
       var c = a.contact || {}, p = a.proof || {}, seo = a.seo || {}, st = a.stack || {};
       var sc = seo.score;
       var scLabel = sc != null ? (sc + "/100 (" + (seo.grade || "-") + ")") : "-";
+      var techNames = (st.technologies || []).map(function (t) { return typeof t === "string" ? t : (t && t.name) || ""; }).filter(Boolean);
       kv(box, [
         [T("Nota SEO", "SEO score"), scLabel],
-        [T("Tecnología", "Tech stack"), (st.technologies && st.technologies.length) ? st.technologies.join(", ") : T("HTML estático / no detectado", "Static / undetected")],
+        [T("Tecnología", "Tech stack"), techNames.length ? techNames.join(", ") : T("HTML estático / no detectado", "Static / undetected")],
         [T("Palabras", "Words"), r.word_count],
         [T("URL final", "Final URL"), r.url],
       ]);
