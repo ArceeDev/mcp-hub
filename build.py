@@ -673,9 +673,14 @@ def demo_block(m: dict, head: bool = True) -> str:
     head=False devuelve solo el formulario (pestañas de la portada y /asesorias/)."""
     s = m["slug"]
     if s == "web-intel":
+        mopts = "".join(f'<option value="{v}">{t}</option>' for v, t in [
+            ("audit", L("Diagnóstico comercial + SEO (para agencias)", "Commercial + SEO audit (for agencies)")),
+            ("markdown", L("Solo Markdown limpio (read_url)", "Clean Markdown only (read_url)")),
+        ])
         field = ('<label class="demo-field"><span>URL</span><input type="url" name="url" inputmode="url" '
-                 f'placeholder="{L("https://tu-web.com", "https://your-site.com")}" value="https://keyflint.dev" required></label>')
-        btn, tool = L("Ver Markdown limpio", "Get clean Markdown"), "read_url"
+                 f'placeholder="{L("https://tu-web.com", "https://your-site.com")}" value="https://keyflint.dev" required></label>'
+                 f'<label class="demo-field demo-inline"><span>{L("Análisis", "Mode")}</span><select name="mode">{mopts}</select></label>')
+        btn, tool = L("Analizar web", "Analyze site"), "read_url + extract_links + seo_audit"
     elif s == "norma43":
         field = (f'<label class="demo-field"><span>{L("Extracto Norma 43 (ejemplo)", "Norma 43 bank statement (sample)")}</span><textarea name="content" rows="7" '
                  f'spellcheck="false" required>{e(DEMO_N43)}</textarea></label>')

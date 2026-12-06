@@ -470,10 +470,106 @@
     head.appendChild(el("span", "code-label", label || "")); wrap.appendChild(head);
     var p = el("pre"); p.tabIndex = 0; p.appendChild(el("code", "", text)); wrap.appendChild(p); box.appendChild(wrap);
   }
+  function auditCard(box, title, statusCls, statusText, items) {
+    var c = el("div", "audit-card");
+    var head = el("div", "audit-card-head");
+    head.appendChild(el("b", "", title));
+    head.appendChild(el("span", "audit-chip " + statusCls, statusText));
+    c.appendChild(head);
+    var ul = el("ul", "audit-meta");
+    items.forEach(function (it) { if (it) ul.appendChild(el("li", "", it)); });
+    c.appendChild(ul);
+    box.appendChild(c);
+  }
   var RENDER = {
     "web-intel": function (box, r) {
-      kv(box, [[T("Título", "Title"), r.title], [T("Palabras", "Words"), r.word_count], [T("URL final", "Final URL"), r.url]]);
-      codeOut(box, (r.markdown || "") + (r.truncated ? T("\n\n[…recortado en la demo]", "\n\n[…truncated in the demo]") : ""), "Markdown");
+      var a = r.audit;
+      if (!a) {
+        kv(box, [[T("Título", "Title"), r.title], [T("Palabras", "Words"), r.word_count], [T("URL final", "Final URL"), r.url]]);
+        codeOut(box, (r.markdown || "") + (r.truncated ? T("\n\n[…recortado en la demo]", "\n\n[…truncated in the demo]") : ""), "Markdown");
+        return;
+      }
+      var c = a.contact || {}, p = a.proof || {}, seo = a.seo || {}, st = a.stack || {};
+      var sc = seo.score;
+      var scLabel = sc != null ? (sc + "/100 (" + (seo.grade || "-") + ")") : "-";
+      kv(box, [
+        [T("Nota SEO", "SEO score"), scLabel],
+        [T("Tecnología", "Tech stack"), (st.technologies && st.technologies.length) ? st.technologies.join(", ") : T("HTML estático / no detectado", "Static / undetected")],
+        [T("Palabras", "Words"), r.word_count],
+        [T("URL final", "Final URL"), r.url],
+      ]);
+
+      var grid = el("div", "demo-audit-grid");
+      var telOk = (c.tel_links && c.tel_links.length) || (c.whatsapp && c.whatsapp.length);
+      var telWarn = !telOk && c.phones_text && c.phones_text.length;
+      auditCard(grid, T("Teléfono y WhatsApp", "Phone & WhatsApp"),
+        telOk ? "ok" : telWarn ? "warn" : "bad",
+        telOk ? T("Clicable", "Clickable") : telWarn ? T("Solo texto", "Text only") : T("No visible", "Missing"),
+        [
+          (c.tel_links && c.tel_links.length) ? "tel: " + c.tel_links.join(", ") : null,
+          (c.phones_text && c.phones_text.length) ? T("Texto: ", "Text: ") + c.phones_text.slice(0, 3).join(", ") : null,
+          (c.whatsapp && c.whatsapp.length) ? "WhatsApp: " + T("sí", "yes") : T("Sin WhatsApp", "No WhatsApp"),
+          (c.emails && c.emails.length) ? "Email: " + c.emails.slice(0, 2).join(", ") : null,
+        ]);
+
+      var qOk = c.quote_ctas && c.quote_ctas.length && c.has_contact_form;
+      var qWarn = !qOk && ((c.quote_ctas && c.quote_ctas.length) || c.forms_count > 0);
+      auditCard(grid, T("Presupuesto y contacto", "Quote & contact"),
+        qOk ? "ok" : qWarn ? "warn" : "bad",
+        qOk ? T("Completo", "Ready") : qWarn ? T("Parcial", "Partial") : T("Sin CTA claro", "Unclear"),
+        [
+          T("Formularios en página: ", "Forms on page: ") + (c.forms_count || 0),
+          (c.quote_ctas && c.quote_ctas.length) ? "CTAs: " + c.quote_ctas.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlaces de presupuesto/contacto", "No quote/contact links"),
+        ]);
+
+      var wOk = p.portfolio_links && p.portfolio_links.length;
+      auditCard(grid, T("Obras y prueba social", "Works & social proof"),
+        wOk ? "ok" : "warn",
+        wOk ? T("Detectado", "Detected") : T("Sin ruta clara", "Not obvious"),
+        [
+          wOk ? T("Rutas: ", "Paths: ") + p.portfolio_links.slice(0, 3).map(function (x) { return x.text || x.url; }).join(" · ") : T("Sin enlace visible a obras/proyectos", "No clear projects/works link"),
+          T("Reseñas/testimonios: ", "Reviews/testimonials: ") + (p.has_testimonials ? T("sí", "yes") : T("no detectado", "not detected")),
+          p.images_total ? (T("Imágenes: ", "Images: ") + p.images_total + (p.images_missing_alt ? " (" + p.images_missing_alt + T(" sin alt)", " missing alt)") : "")) : null,
+        ]);
+      box.appendChild(grid);
+
+      if (a.findings && a.findings.length) {
+        box.appendChild(el("h3", "audit-sub", T("Hallazgos y oportunidades", "Key findings & opportunities")));
+        var ul = el("ul", "demo-findings");
+        a.findings.forEach(function (f) {
+          var li = el("li", "finding-" + (f.level || "warn"));
+          li.appendChild(el("b", "", "[" + (f.area || "") + "] "));
+          li.appendChild(document.createTextNode(f.detail || ""));
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+
+      if (seo.top_fixes && seo.top_fixes.length) {
+        box.appendChild(el("h3", "audit-sub", T("Top mejoras SEO", "Top SEO fixes")));
+        var fixes = el("ol", "demo-fixes");
+        seo.top_fixes.forEach(function (fx) { fixes.appendChild(el("li", "", fx)); });
+        box.appendChild(fixes);
+      }
+
+      if (a.report_md) {
+        var row = el("div", "audit-actions");
+        var cp = el("button", "btn btn-ghost", T("Copiar diagnóstico (Markdown)", "Copy audit (Markdown)"));
+        cp.type = "button";
+        cp.addEventListener("click", function () {
+          navigator.clipboard.writeText(a.report_md).then(function () {
+            cp.textContent = T("Diagnóstico copiado", "Audit copied");
+            setTimeout(function () { cp.textContent = T("Copiar diagnóstico (Markdown)", "Copy audit (Markdown)"); }, 1800);
+          });
+        });
+        row.appendChild(cp);
+        box.appendChild(row);
+      }
+
+      var det = el("details", "audit-raw");
+      det.appendChild(el("summary", "", T("Ver Markdown limpio extraído (read_url)", "View extracted clean Markdown (read_url)")));
+      codeOut(det, (r.markdown || "") + (r.truncated ? T("\n\n[…recortado en la demo]", "\n\n[…truncated in the demo]") : ""), "Markdown");
+      box.appendChild(det);
     },
     norma43: function (box, r) {
       var sm = r.summary || {};
