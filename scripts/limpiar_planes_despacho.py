@@ -22,8 +22,8 @@ assert t3 in text, "t3 not found"
 text = text.replace(t3, r3)
 
 # 4. Line 1319 (norma43 a excel table)
-t4 = '<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>1 segundo</b></td><td><b>0% (AEB 43)</b></td><td><b>25 gratis · 49 €/mes ilimitado</b></td></tr>'
-r4 = '<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>1 segundo</b></td><td><b>0% (AEB 43)</b></td><td><b>25 gratis · Recarga libre desde 5 €</b></td></tr>'
+t4 = '<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>Segundos</b></td><td><b>Bajo: lo que no cuadra queda marcado</b></td><td><b>25 gratis · 49 €/mes ilimitado</b></td></tr>'
+r4 = '<tr><td><b>Flint Norma 43 a Excel</b></td><td><b>Segundos</b></td><td><b>Bajo: lo que no cuadra queda marcado</b></td><td><b>25 gratis · Recarga libre desde 5 €</b></td></tr>'
 assert t4 in text, "t4 not found"
 text = text.replace(t4, r4)
 
